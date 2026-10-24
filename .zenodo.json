@@ -1,0 +1,33 @@
+{
+  "title": "SWATplus62 Portable Workflow: A Pinned Windows Environment for SWAT+ Revision 62",
+  "upload_type": "software",
+  "version": "1.0.7-swat62",
+  "creators": [
+    {
+      "name": "Eini, Mohammad Reza",
+      "affiliation": "Faculty of Civil Engineering, Environmental Engineering and Architecture, Warsaw University of Life Sciences - SGGW",
+      "orcid": "0000-0002-3323-5952"
+    }
+  ],
+  "description": "A portable Windows workflow for preparing, checking, running, calibrating, validating, and evaluating SWAT+ revision 62 models. The bundle includes eight module launchers, R 4.5.1, RStudio 2026.05.0+218, a pinned private R library, seven SWAT R packages, and the Intel revision 62 executable. Package, dependency, and binary manifests record pinned versions and checksums. The latest workflow includes chunked reading of large SWAT+ outputs and recovery of retained simulations without rerunning SWAT+. Public reference inputs are included; generated models and simulation outputs are excluded. Execution and regression checks demonstrate software behavior and compatibility, not scientific calibration quality. Rights are component-specific: upstream software and datasets retain their own licenses and attribution requirements. No single blanket license or additional reuse permission is granted over the assembled bundle; see RIGHTS.md and the included component license files.",
+  "license": "other-closed",
+  "access_right": "open",
+  "language": "eng",
+  "keywords": [
+    "SWAT+",
+    "revision 62",
+    "hydrology",
+    "watershed modelling",
+    "portable environment",
+    "R",
+    "Windows"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/MR-Eini/SWATplus62-Portable-Workflow",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}
+

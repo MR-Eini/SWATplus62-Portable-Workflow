@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite this software when using it in research."
+type: software
+title: "SWATplus62 Portable Workflow: A Pinned Windows Environment for SWAT+ Revision 62"
+authors:
+  - family-names: "Eini"
+    given-names: "Mohammad Reza"
+    orcid: "https://orcid.org/0000-0002-3323-5952"
+    affiliation: "Faculty of Civil Engineering, Environmental Engineering and Architecture, Warsaw University of Life Sciences - SGGW"
+version: "1.0.7-swat62"
+date-released: "2026-10-24"
+repository-code: "https://github.com/MR-Eini/SWATplus62-Portable-Workflow"
+url: "https://github.com/MR-Eini/SWATplus62-Portable-Workflow"
+
