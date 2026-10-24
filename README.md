@@ -18,6 +18,10 @@ inputs are retained. Generated models belong under the ignored `1_Setup/Temp` pa
 
 # Portable SWAT+ revision 62 workflow
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23619138.svg)](https://doi.org/10.5281/zenodo.23619138)
+
+Archived release 1.0.7-swat62: [10.5281/zenodo.23619139](https://doi.org/10.5281/zenodo.23619139).
+
 **Project webpage:** [Explore the workflow, setup instructions, and pinned environment](https://mr-eini.github.io/SWATplus62-Portable-Workflow/).
 
 This repository is the complete Windows workflow bundle for preparing, checking, running, calibrating, validating, and evaluating SWAT+ models with the updated SWAT R packages. It preserves the original module structure and the familiar `st*_run.bat` launchers.
