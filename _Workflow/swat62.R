@@ -1,5 +1,5 @@
 # Shared runtime for the updated workflow. Source this before loading SWAT packages.
-swat_workflow_root <- function(path = getwd()) {
+swat_workflow_root <- function(path = Sys.getenv('SWAT_BUNDLE_ROOT', unset = getwd())) {
   path <- normalizePath(path, winslash = '/', mustWork = TRUE)
   repeat {
     if (dir.exists(file.path(path, '_Workflow'))) return(path)
@@ -10,8 +10,8 @@ swat_workflow_root <- function(path = getwd()) {
 }
 swat62_library <- Sys.getenv('SWAT_PACKAGE_LIBRARY', file.path(swat_workflow_root(), 'renv/library'))
 if (dir.exists(swat62_library)) .libPaths(c(normalizePath(swat62_library), .libPaths()))
-swat62_versions <- c(SWATreadR = '0.1.0.9015', SWATrunR = '1.1.0.9020',
-  SWATtunR = '0.3.15', SWATdoctR = '0.1.32', SWATfarmR = '4.0.5',
+swat62_versions <- c(SWATreadR = '0.1.0.9016', SWATrunR = '1.1.0.9020',
+  SWATtunR = '0.3.15', SWATdoctR = '0.1.33', SWATfarmR = '4.0.6',
   SWATprepR = '1.0.16', SWATmeasR = '0.9.4')
 swat62_require <- function(packages = names(swat62_versions)) {
   for (pkg in packages) {
@@ -22,13 +22,26 @@ swat62_require <- function(packages = names(swat62_versions)) {
   }
 }
 swat62_executable <- function() {
-  explicit <- c(Sys.getenv('SWATPLUS_EXE'), Sys.getenv('SWAT_EXE'))
-  paths <- c(explicit,
-    file.path(swat_workflow_root(), 'bin/swatplus-62-ifo-win_amd64-Rel.exe'))
-  paths <- paths[nzchar(paths) & file.exists(paths)]
-  if (!length(paths)) stop('Set SWAT_EXE to the tested Intel revision 62 executable.')
-  swat_check_binary(paths[1])
-  normalizePath(paths[1], winslash = '/')
+  root <- swat_workflow_root()
+  path <- Sys.getenv('SWATPLUS_EXE')
+  if (!nzchar(path)) path <- Sys.getenv('SWAT_EXE')
+  if (!nzchar(path)) {
+    settings <- file.path(root, '_Workflow', '1_Setup', 'settings.R')
+    path <- 'swatplus-62-ifo-win_amd64-Rel.exe'
+    for (expr in parse(settings, keep.source = FALSE)) {
+      if (is.call(expr) && length(expr) == 3L &&
+          (identical(expr[[1]], as.name('<-')) || identical(expr[[1]], as.name('='))) &&
+          identical(expr[[2]], quote(swat_exe))) {
+        path <- expr[[3]]
+        if (!is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)) {
+          stop('Set swat_exe in settings.R to a literal filename or absolute path.')
+        }
+      }
+    }
+  }
+  if (!grepl('^([A-Za-z]:)?[/\\\\]', path)) path <- file.path(root, 'bin', path)
+  swat_check_binary(path)
+  normalizePath(path, winslash = '/')
 }
 swat_check_binary <- function(path) {
   if (!file.exists(path)) stop('Missing executable: ', path)
@@ -57,13 +70,31 @@ swat62_stage_executable <- function(path) {
   if (length(unique(hashes)) != 1L) stop('The staged SWAT+ executable differs from its source.')
   invisible(normalizePath(target, winslash = '/', mustWork = TRUE))
 }
-swat_run_checked <- function(path, exe, log_name = 'swat62-run.log') {
+swat_run_checked <- function(path, exe, log_name = 'swat62-run.log',
+                             echo = getOption('swat62.echo', interactive())) {
   path <- normalizePath(path, winslash = '/')
   exe <- normalizePath(exe, winslash = '/', mustWork = TRUE)
   swat_check_binary(exe)
+  swat62_check_channels(path)
   old <- setwd(path)
   on.exit(setwd(old))
-  status <- system2(exe, stdout = log_name, stderr = paste0(log_name, '.stderr'))
+  if (isTRUE(echo)) {
+    out <- file(log_name, 'wt')
+    on.exit(close(out), add = TRUE)
+    err <- file(paste0(log_name, '.stderr'), 'wt')
+    on.exit(close(err), add = TRUE)
+    log_line <- function(con, prefix) function(line, process) {
+      writeLines(line, con)
+      flush(con)
+      cat(prefix, line, '\n', sep = '')
+      utils::flush.console()
+    }
+    status <- processx::run(exe, error_on_status = FALSE,
+                            stdout_line_callback = log_line(out, ''),
+                            stderr_line_callback = log_line(err, '[stderr] '))$status
+  } else {
+    status <- system2(exe, stdout = log_name, stderr = paste0(log_name, '.stderr'))
+  }
   lines <- readLines(log_name, warn = FALSE)
   if (status != 0L || !any(grepl('Execution successfully completed', lines, fixed = TRUE))) {
     stop('SWAT+ failed (exit ', status, '). See ', file.path(path, log_name))
@@ -78,6 +109,204 @@ swat_run_checked <- function(path, exe, log_name = 'swat62-run.log') {
   }
   invisible(status)
 }
+## Channel stream order for SWAT+ revision 62 -----------------------------------
+## Revision 62 reads the 'order' column of hyd-sed-lte.cha as an integer. A text
+## value such as 'null' (written by SWATbuildR / SWAT+ Editor 2.x) makes the read
+## of the whole row fail without any message: width, depth and length stay 0, the
+## channel is treated as a zero-length "artificial" channel, the channel routine
+## is skipped, aquifer flow linked with aqu_cha.lin never enters the channels and
+## channel_sd/channel_sdmorph report only the last incoming hydrograph.
+## The model uses 'order' as the stream order (index 1..12 of the sediment
+## summary by stream order and the 'ch_order' decision table condition).
+
+# Outflow links of a SWAT+ connection file (chandeg.con, reservoir.con).
+swat62_con_links <- function(file) {
+  lines <- readLines(file, warn = FALSE)[-(1:2)]
+  lines <- lines[nzchar(trimws(lines))]
+  lapply(strsplit(trimws(lines), '[[:space:]]+'), function(x) {
+    out_tot <- suppressWarnings(as.integer(x[13]))
+    if (is.na(out_tot) || out_tot < 0L || length(x) < 13 + 4 * out_tot) {
+      stop('Unexpected connection line in ', file, ': ', paste(x[1:2], collapse = ' '))
+    }
+    out <- matrix(x[13L + seq_len(4L * out_tot)], ncol = 4L, byrow = TRUE)
+    list(id = as.integer(x[1]), props = x[8], typ = out[, 1], obj = as.integer(out[, 2]))
+  })
+}
+
+# Strahler stream order of every channel, from the routing in chandeg.con and
+# reservoir.con. Reservoirs pass the order on (a lake fed by two streams of the
+# same order raises it, exactly like a confluence). Returns a data frame with
+# the channel id, its channel-lte.cha pointer and the order.
+swat62_channel_order <- function(path) {
+  cha <- swat62_con_links(file.path(path, 'chandeg.con'))
+  if (!length(cha)) stop('No channel records in chandeg.con.')
+  res_file <- file.path(path, 'reservoir.con')
+  res <- if (file.exists(res_file)) swat62_con_links(res_file) else list()
+  node <- c(paste0('sdc:', vapply(cha, function(x) x$id, 1L)),
+            paste0('res:', vapply(res, function(x) x$id, 1L))[seq_along(res)])
+  if (anyDuplicated(node)) stop('Duplicated channel or reservoir ids in ', path)
+  links <- c(cha, res)
+  from <- rep(node, vapply(links, function(x) length(x$typ), 1L))
+  to <- if (length(from)) {
+    paste0(unlist(lapply(links, function(x) x$typ)), ':',
+           unlist(lapply(links, function(x) x$obj)))
+  } else character()
+  keep <- to %in% node & !duplicated(paste(from, to))
+  from <- from[keep]
+  to <- to[keep]
+  upstream <- split(from, factor(to, levels = node))
+  downstream <- split(to, factor(from, levels = node))
+  waiting <- lengths(upstream)
+  ord <- stats::setNames(rep(NA_integer_, length(node)), node)
+  ready <- node[waiting == 0L]
+  while (length(ready)) {
+    n <- ready[1]
+    ready <- ready[-1]
+    up <- ord[upstream[[n]]]
+    ord[n] <- if (!length(up)) 1L else max(up) + as.integer(sum(up == max(up)) >= 2L)
+    for (d in downstream[[n]]) {
+      waiting[d] <- waiting[d] - 1L
+      if (waiting[d] == 0L) ready <- c(ready, d)
+    }
+  }
+  if (anyNA(ord)) stop('Circular channel/reservoir routing; stream order is undefined: ',
+                       paste(utils::head(names(ord)[is.na(ord)], 5), collapse = ', '))
+  data.frame(id = vapply(cha, function(x) x$id, 1L),
+             props = vapply(cha, function(x) x$props, ''),
+             order = unname(ord[seq_along(cha)]), stringsAsFactors = FALSE)
+}
+
+# Values of every record of hyd-sed-lte.cha (NULL if no file).
+swat62_hydsed_fields <- function(path) {
+  file <- file.path(path, 'hyd-sed-lte.cha')
+  if (!file.exists(file)) return(NULL)
+  lines <- readLines(file, warn = FALSE)[-(1:2)]
+  strsplit(trimws(lines[nzchar(trimws(lines))]), '[[:space:]]+')
+}
+# Current values of the 'order' column of hyd-sed-lte.cha (NULL if no file).
+swat62_hydsed_order <- function(path) {
+  fields <- swat62_hydsed_fields(path)
+  if (is.null(fields)) return(NULL)
+  vapply(fields, function(x) x[2], '')
+}
+# SWAT+ reference values (refdata hyd-sed-lte.cha) of the flood plain and bank
+# nutrient columns. SWATbuildR writes the placeholder 1.0 into all five; other
+# setup tools omit the columns, which shifts every record into the next line.
+swat62_hydsed_reference <- c(fps = '0.00001', fpn = '0.10000', n_conc = '0.00000',
+                             p_conc = '0.00000', p_bio = '0.00000')
+# Replace whitespace-separated value k of a line and keep the column alignment.
+swat62_set_token <- function(line, k, text) {
+  pos <- gregexpr('[^[:space:]]+', line)[[1]]
+  len <- attr(pos, 'match.length')
+  prev_end <- if (k > 1L) pos[k - 1L] + len[k - 1L] - 1L else 0L
+  width <- pos[k] + len[k] - 1L - prev_end
+  if (k > 1L) width <- max(width, nchar(text) + 1L)
+  paste0(substr(line, 1L, prev_end), formatC(text, width = width),
+         substr(line, pos[k] + len[k], nchar(line)))
+}
+swat62_order_valid <- function(x) {
+  grepl('^0*([1-9]|1[0-2])$', x)
+}
+
+# Stop before a run that would silently drop the channel hydraulics.
+swat62_check_channels <- function(path) {
+  fields <- swat62_hydsed_fields(path)
+  short <- lengths(fields) < 23L
+  if (length(fields) && any(short)) {
+    stop('hyd-sed-lte.cha: ', sum(short), ' of ', length(fields), ' records have fewer than ',
+         'the 23 values SWAT+ revision 62 reads (name, order and 21 parameters), so ',
+         'records continue into the next line. Run swat62_migrate_channels("', path, '").')
+  }
+  ord <- swat62_hydsed_order(path)
+  bad <- !swat62_order_valid(ord)
+  if (length(ord) && any(bad)) {
+    stop('hyd-sed-lte.cha: column "order" must be an integer stream order (1-12) ',
+         'for SWAT+ revision 62, found "', ord[bad][1], '" in ', sum(bad), ' of ',
+         length(ord), ' rows. With such values the model ignores the channel ',
+         'geometry of these rows. Run swat62_migrate_channels("', path, '").')
+  }
+  invisible(path)
+}
+
+# Make hyd-sed-lte.cha readable by SWAT+ revision 62:
+# 1. write the Strahler stream order into the 'order' column, unless all orders
+#    are already integers 1-12;
+# 2. set fps, fpn, n_conc, p_conc and p_bio to the SWAT+ reference values where
+#    they are missing or still the SWATbuildR placeholder (all five equal 1).
+#    Values that were set to anything else are kept.
+# No other column is touched and a second call changes nothing.
+swat62_migrate_channels <- function(path) {
+  file <- file.path(path, 'hyd-sed-lte.cha')
+  fields <- swat62_hydsed_fields(path)
+  if (!length(fields)) return(invisible(path))
+  complete <- all(lengths(fields) >= 23L)
+  if (!complete && !all(lengths(fields) == 18L)) {
+    stop('hyd-sed-lte.cha: expected 23 values per record (or 18 without the flood plain ',
+         'and bank nutrient columns), found ', paste(sort(unique(lengths(fields))), collapse = ', '), '.')
+  }
+  lines <- readLines(file, warn = FALSE)
+  rows <- which(nzchar(trimws(lines)) & seq_along(lines) > 2L)
+  done <- character()
+
+  if (!all(swat62_order_valid(vapply(fields, function(x) x[2], '')))) {
+    hyd_order <- swat62_hydsed_stream_order(path)
+    value <- unname(hyd_order[vapply(fields, function(x) x[1], '')])
+    unused <- sum(is.na(value))
+    if (unused) warning(unused, ' record(s) of hyd-sed-lte.cha are not used by any channel; order set to 1.')
+    value[is.na(value)] <- 1L
+    for (j in seq_along(rows)) lines[rows[j]] <- swat62_set_token(lines[rows[j]], 2L, as.character(value[j]))
+    counts <- table(value)
+    done <- c(done, paste0('stream order written (', paste0('order ', names(counts), ': ', counts, collapse = ', '), ')'))
+  }
+
+  ref <- swat62_hydsed_reference
+  if (!complete) {
+    lines[rows] <- paste0(sub('[[:space:]]+$', '', lines[rows]), paste(formatC(ref, width = 14L), collapse = ''))
+    if (!any(names(ref) %in% strsplit(trimws(lines[2]), '[[:space:]]+')[[1]])) {
+      lines[2] <- paste0(sub('[[:space:]]+description[[:space:]]*$|[[:space:]]+$', '', lines[2]),
+                         paste(formatC(names(ref), width = 14L), collapse = ''), '  description')
+    }
+    done <- c(done, paste0('fps, fpn, n_conc, p_conc, p_bio added to ', length(rows), ' records'))
+  } else {
+    placeholder <- vapply(fields, function(x) {
+      v <- suppressWarnings(as.numeric(x[19:23]))
+      !anyNA(v) && all(v == 1)
+    }, NA)
+    for (j in which(placeholder)) {
+      for (k in seq_along(ref)) lines[rows[j]] <- swat62_set_token(lines[rows[j]], 18L + k, ref[[k]])
+    }
+    if (any(placeholder)) {
+      done <- c(done, paste0('fps, fpn, n_conc, p_conc, p_bio set to the reference values in ',
+                             sum(placeholder), ' records'))
+    }
+  }
+
+  if (!length(done)) return(invisible(path))
+  backup <- paste0(file, '.before-swat62')
+  if (!file.exists(backup)) stopifnot(file.copy(file, backup))
+  writeLines(lines, file)
+  message('hyd-sed-lte.cha: ', paste(done, collapse = '; '), '.')
+  swat62_check_channels(path)
+}
+
+# Stream order of every hydraulics record of hyd-sed-lte.cha (named by record).
+swat62_hydsed_stream_order <- function(path) {
+  cha <- swat62_channel_order(path)
+  if (max(cha$order) > 12L) stop('Stream order above 12 is not supported by SWAT+ revision 62.')
+  # chandeg.con points to channel-lte.cha (by id or name), which names the
+  # hydraulics record in hyd-sed-lte.cha.
+  lte <- readLines(file.path(path, 'channel-lte.cha'), warn = FALSE)[-(1:2)]
+  lte <- strsplit(trimws(lte[nzchar(trimws(lte))]), '[[:space:]]+')
+  lte_id <- vapply(lte, function(x) x[1], '')
+  lte_name <- vapply(lte, function(x) x[2], '')
+  lte_hyd <- vapply(lte, function(x) x[4], '')
+  row <- match(cha$props, lte_id)
+  row[is.na(row)] <- match(cha$props[is.na(row)], lte_name)
+  if (anyNA(row)) stop('chandeg.con refers to channels missing in channel-lte.cha.')
+  hyd_order <- tapply(cha$order, lte_hyd[row], max)
+  stats::setNames(as.integer(hyd_order), names(hyd_order))
+}
+
 swat62_migrate_inputs <- function(path) {
   # Limited to the non-carbon input family used by this workflow. No defaults
   # for unconfigured new physical processes are invented here.
@@ -113,6 +342,7 @@ swat62_migrate_inputs <- function(path) {
   writeLines(prt, prt_path)
   SWATreadR::write_swat(plants, plants_path, overwrite = TRUE)
   SWATreadR::swat_migrate_plants_rev62(plants_path)
+  swat62_migrate_channels(path)
   invisible(path)
 }
 swat62_scenario_outputs <- function(path, outflow_reach, calibration = FALSE) {
@@ -178,7 +408,9 @@ swat62_run_scenarios <- function(swat_exe = swat62_executable(), base_path,
   if (is.na(n_thread) || n_thread < 1L) stop('n_thread must be positive.')
   cl <- parallel::makeCluster(n_thread)
   on.exit(parallel::stopCluster(cl), add = TRUE)
-  parallel::clusterExport(cl, c('swat_run_checked', 'swat_check_binary'), envir = environment())
+  parallel::clusterExport(cl, c('swat_run_checked', 'swat_check_binary',
+    'swat62_check_channels', 'swat62_hydsed_fields', 'swat62_hydsed_order',
+    'swat62_order_valid'), envir = environment())
   result <- do.call(rbind, parallel::parLapply(cl, seq_len(nrow(jobs)), worker, jobs, swat_exe))
   readr::write_csv(result, file.path(scen_output, 'runs.csv'))
   invisible(result)

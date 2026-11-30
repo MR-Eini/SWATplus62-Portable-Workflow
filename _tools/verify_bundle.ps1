@@ -51,7 +51,6 @@ $env:R_LIBS_SITE = ''
 $env:R_PROFILE_USER = Join-Path $bundleRoot '.Rprofile'
 $env:R_ENVIRON_USER = Join-Path $bundleRoot '_tools\bundle.Renviron'
 $env:SWAT_PACKAGE_LIBRARY = $env:R_LIBS_USER
-$env:SWATPLUS_EXE = Join-Path $bundleRoot 'bin\swatplus-62-ifo-win_amd64-Rel.exe'
 $env:LC_ALL = 'C'
 
 & $rscript --vanilla (Join-Path $PSScriptRoot 'verify_environment.R')
@@ -60,6 +59,8 @@ if ($LASTEXITCODE -ne 0) { throw 'R environment verification failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Workflow dependency audit failed.' }
 & $rscript --vanilla (Join-Path $PSScriptRoot 'test_atmo_deposition_modes.R')
 if ($LASTEXITCODE -ne 0) { throw 'Atmospheric deposition mode test failed.' }
+& $rscript --vanilla (Join-Path $PSScriptRoot 'test_ltlv_workflow.R')
+if ($LASTEXITCODE -ne 0) { throw 'Workflow migration and routing tests failed.' }
 
 $pointerCount = 0
 Get-ChildItem -LiteralPath $bundleRoot -File -Recurse -Include *.exe,*.dll | ForEach-Object {

@@ -16,6 +16,8 @@ _Workflow/**/.model_run/
 _Workflow/**/simulation/
 _Workflow/**/backup/
 _Workflow/**/plots.pdf
+_Workflow/**/*.before-swat62
+_Workflow/**/farmr_skipped_operations.csv
 
 
 # Local models, runs, sessions and publication staging are never repository inputs.

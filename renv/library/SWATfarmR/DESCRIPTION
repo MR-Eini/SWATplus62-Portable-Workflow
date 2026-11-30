@@ -1,7 +1,7 @@
 Package: SWATfarmR
 Type: Package
 Title: Simple rule based scheduling of management operations in SWAT
-Version: 4.0.5
+Version: 4.0.6
 Authors@R: person("Christoph", "Schuerz",
                 email = "c.schuerz@posteo.org",
                 role = c("aut", "cre"),
@@ -23,7 +23,7 @@ RoxygenNote: 7.2.3
 Roxygen: list(markdown = TRUE)
 VignetteBuilder: knitr
 NeedsCompilation: no
-Packaged: 2026-09-03 21:25:19 UTC; p101727
+Packaged: 2026-11-30 16:20:34 UTC; p101727
 Author: Christoph Schuerz [aut, cre] (ORCID:
     <https://orcid.org/0000-0002-7204-5828>)
-Built: R 4.5.1; ; 2026-09-04 15:21:39 UTC; windows
+Built: R 4.5.1; ; 2026-11-30 16:20:35 UTC; windows

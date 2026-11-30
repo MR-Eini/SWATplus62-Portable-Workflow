@@ -121,7 +121,7 @@ settings.R centralizes the editable project paths, simulation years, SWATbuildR 
 
 | **Variable** | **Current value**                    | **Meaning / required action**                                                                                 |
 |--------------|--------------------------------------|---------------------------------------------------------------------------------------------------------------|
-| swat_exe     | swatplus-62-ifo-win_amd64-Rel.exe    | Documented executable name. The shared runtime resolves the tested binary from the bundle and stages it in `Temp/clean_setup`. |
+| swat_exe     | swatplus-62-ifo-win_amd64-Rel.exe    | Executable filename in the bundle's bin directory or an absolute path. Step 1 stages the selected executable in `Temp/clean_setup`. |
 | res_path     | Temp                                 | Output folder. The script deletes/recreates this folder after user confirmation.                              |
 | data_path    | Data                                 | Root folder for pre-processed inputs.                                                                         |
 | lib_path     | Libraries                            | Root folder for helper scripts and executables.                                                               |

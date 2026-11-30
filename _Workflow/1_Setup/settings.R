@@ -2,7 +2,8 @@
 ## General settings 
 ##------------------------------------------------------------------------------
 
-## SWAT+ model file name to be used in workflow (should be in 'Libraries' folder)
+## SWAT+ executable name in the bundle's bin folder, or an absolute path.
+## SWATPLUS_EXE or SWAT_EXE can override this setting for one session.
 swat_exe <- "swatplus-62-ifo-win_amd64-Rel.exe"
 
 ## Folder names
@@ -126,6 +127,14 @@ id_res_out <- NULL
 ## connectivities that may cause this issue.
 frc_thres <- 0.4
 
+## Number of CPU cores for the parallel parts of the model setup (buildR
+## infinite loop check). 1 = original serial code. Capped at available cores - 1.
+buildr_n_cores <- 1
+## Raster-wide connectivity and coverage calculations can require several GB of RAM.
+buildr_fast_rasters <- FALSE
+## Print the run time of each buildR step (does not change any result).
+buildr_print_timing <- FALSE
+
 ## Define wetland land uses. Default the wetland land uses from the SWAT+ 
 ## plants.plt data base are defined as wetland land uses. Wetland land uses
 ## should only be changed by the user if individual wetland land uses were 
@@ -135,6 +144,64 @@ wetland_landuse <- c('wehb', 'wetf', 'wetl', 'wetn')
 ## Maximum distance of a point source to a channel or a reservoir to be included
 ## as a point source object (recall) in the model setup
 max_point_dist <- 500 #meters
+
+
+##------------------------------------------------------------------------------
+## Optional model-structure changes
+##------------------------------------------------------------------------------
+## Every option is read with a default, so the workflow also runs if one is
+## missing; the defaults are the values written below. Descriptions are in the
+## headers of Libraries/buildr_script/functions/zz_network_fixes.R and of the
+## scripts in Libraries/model_fixes/.
+
+## --- Land object routing in SWATbuildR (step 2; Libraries/buildr_script/
+##     functions/zz_network_fixes.R) -------------------------------------------
+## Repair land objects that lose their only outflow when opposite connections
+## a->b and b->a are netted. Objects without outflow lose all their runoff.
+buildr_fix_sinks <- FALSE
+## Fill depressions with a gradient imposed on flat areas (no flat areas without
+## a D8 flow direction). FALSE = original Wang & Liu filling.
+buildr_fix_flats <- FALSE
+## Optional: line layer of small streams / ditches missing from the channel layer.
+## They are burnt into the DEM before depression filling, only to compute the
+## connectivity (HRU slopes still come from the original DEM). NULL = no burning.
+buildr_stream_burn_path   <- NULL
+# buildr_stream_burn_path <- paste0(out_path, buildr_data, 'streams.gpkg')
+buildr_stream_burn_depth  <- 2      # [m]
+## Optional: keep only lines with these values of an attribute (NULL = all lines)
+buildr_stream_burn_field  <- NULL   # e.g. 'type'
+buildr_stream_burn_values <- NULL   # e.g. c(1, 2, 3)
+
+## --- Aquifers (steps 5c, 5d, 9; Libraries/model_fixes/) ----------------------
+## Routing units that still have no outflow after SWATbuildR: send their total
+## outflow to the aquifer instead of losing it.
+fix_sinks_to_aquifer <- FALSE
+## How aquifer outflow reaches the channels:
+##   'con'        aquifer.con, fractions proportional to channel length
+##   'geomorphic' SWATbuildR approach (aqu_cha.lin, default)
+aquifer_routing <- 'geomorphic'
+## Optional zonal aquifers: polygon layer with an integer column aqu_id = 1..N.
+## NULL = one aquifer for the whole catchment (SWATbuildR default).
+aquifer_zones_path <- NULL
+# aquifer_zones_path <- paste0(out_path, buildr_data, 'aquifer_zones.gpkg')
+## Optional aquifer parameters (columns of aquifer_aqu) that replace the SWATbuildR
+## defaults (alpha_bf 0.048, spec_yld 0.003, dep_wt 10 m, ...). Either a named list
+## for all aquifers or a data.frame with a column aqu_id for selected aquifers.
+## NULL = keep the defaults. Check the starting values against the hydrogeology
+## of your catchment: with the defaults the aquifer storage can vary very strongly
+## between seasons (low specific yield, shallow water table).
+aquifer_params <- NULL
+# aquifer_params <- list(alpha_bf = 0.01, spec_yld = 0.1)
+# aquifer_params <- data.frame(aqu_id = 1:2, alpha_bf = c(0.01, 0.02), spec_yld = c(0.1, 0.05))
+
+## --- Closed reservoirs (step 17; Libraries/model_fixes/reservoirs.R) ---------
+## Reservoirs without a surface outlet release the volume above the principal
+## volume to their aquifer ('tot' link, decision table 'seep_aqu', k = 0).
+## FALSE = original treatment ('rhg' link, no release, k = 0.1), in which
+## seepage water leaves the model.
+closed_reservoirs_to_aquifer <- FALSE
+## Number of days over which the volume above the principal volume is released
+closed_res_release_days <- 30
 
 
 ##------------------------------------------------------------------------------
@@ -188,3 +255,23 @@ crop_s <- c('corn','csil','soyb')
 ## If additional 'half-year-schedules' are not needed, because your normal 
 ## summer crop schedules do not start in autumn, type 'n'
 additional_h_yr_sch_existing <- 'n' # 'y' (yes), 'n' (no)
+
+##------------------------------------------------------------------------------
+## SWATfarmR scheduling settings (step 16)
+##------------------------------------------------------------------------------
+
+## Number of CPU cores used to schedule the management operations of the HRUs.
+## 1  = original serial SWATfarmR scheduling (one HRU after another).
+## >1 = HRUs are split over this many parallel R worker processes
+##      (Libraries/farmR_parallel_schedule.R). The value is capped at the number
+##      of available cores minus 1. Each worker keeps its own copy of the
+##      weather data in memory, so lower this value if RAM runs short.
+farmr_n_cores <- 1
+
+## Random seed for scheduling. Operation dates are random draws weighted by the
+## weather conditions; with a seed the result is reproducible for the same
+## inputs and the same number of cores. NULL = different result on every run.
+farmr_seed <- NULL
+
+## Optional calibration file to install in the finished setup (step 21).
+calibration_file <- NULL

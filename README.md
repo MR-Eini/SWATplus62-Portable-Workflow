@@ -1,21 +1,3 @@
-## Large-output update, 7 October 2026
-
-SWATreadR 0.1.0.9015 reads standard and management outputs in bounded chunks.
-Files above 256 MiB use two passes and allocate the returned table once.
-SWATdoctR 0.1.32 adds `read_swat_verification()` to read retained outputs without
-executing SWAT+ again. SWATrunR 1.1.0.9020 requires the repaired reader and declares
-its complete namespace dependencies. The remaining four package versions are
-unchanged and their regression suites pass with this package set.
-
-The returned tables still require enough RAM for the complete output. Use the
-generic `recover_saved_run.R` template in Step 2 when a completed run was retained.
-Package regression checks cover synthetic fixtures and existing public examples.
-They establish software behavior, not scientific calibration quality.
-
-No current working model, current model inputs, simulation output, private path,
-or row-level validation data is included in this update. Existing public reference
-inputs are retained. Generated models belong under the ignored `1_Setup/Temp` path.
-
 # Portable SWAT+ revision 62 workflow
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23619138.svg)](https://doi.org/10.5281/zenodo.23619138)
@@ -27,6 +9,18 @@ Archived release 1.0.7-swat62: [10.5281/zenodo.23619139](https://doi.org/10.5281
 This repository is the complete Windows workflow bundle for preparing, checking, running, calibrating, validating, and evaluating SWAT+ models with the updated SWAT R packages. It preserves the original module structure and the familiar `st*_run.bat` launchers.
 
 The bundle is isolated from packages installed elsewhere on the computer. Every launcher uses the included R 4.5.1 runtime and the included `renv/library`; it refuses to open a module if one of the seven SWAT packages has the wrong version or resolves outside that library.
+
+## Version 1.1.0-swat62
+
+Step 1 migrates revision 62 channel hydraulics and handles perennial crop
+rotations across the end of the simulation period. It also supports optional
+parallel scheduling and catchment-specific routing changes. The public example
+uses its supplied reference inputs and starts with serial processing.
+
+Step 2 reads only the selected HRUs into R for the daily plant-weather plot.
+SWAT+ still writes the full daily report to the temporary run directory.
+Use `hru_ids` with `read_swat_verification()` or the
+`recover_saved_run.R` template to apply the same selection to retained runs.
 
 ## Start here
 
@@ -65,11 +59,11 @@ Generated simulation, backup, model-run, and verification-report folders are ign
 | R | 4.5.1 |
 | RStudio | 2026.05.0+218 |
 | SWAT+ | revision 62 Intel Windows build |
-| SWATreadR | 0.1.0.9015 |
+| SWATreadR | 0.1.0.9016 |
 | SWATrunR | 1.1.0.9020 |
 | SWATtunR | 0.3.15 |
-| SWATdoctR | 0.1.32 |
-| SWATfarmR | 4.0.5 |
+| SWATdoctR | 0.1.33 |
+| SWATfarmR | 4.0.6 |
 | SWATprepR | 1.0.16 |
 | SWATmeasR | 0.9.4 |
 
@@ -86,6 +80,20 @@ R-Portable\bin\x64\Rscript.exe --vanilla _tools\test_swat_run.R C:\path\to\swatp
 No catchment-specific `atmo_dep.csv` is embedded. Atmospheric deposition defaults to online `emep` mode and uses the verified official EMEP 2025 Reporting source for 1990-2024. To disable deposition, set `SWAT_ATMO_DEP_MODE=none`. To use a prepared CSV, set `SWAT_ATMO_DEP_MODE=file` and provide `SWAT_ATMO_DEP_FILE`. `SWAT_ATMO_DEP_NETCDF` can override the online source for another reporting cycle.
 
 The setup routes all three modes through `configure_atmo_dep()`. The function returns immediately for `none`; for `file` and `emep`, it obtains catchment data and calls `add_atmo_dep()` exactly once. `verify_bundle.bat` tests this control flow without downloading external data.
+
+## Configure a different catchment
+
+Set the input paths and simulation years in `_Workflow/1_Setup/settings.R`.
+For large setups, `buildr_fast_rasters` enables raster-wide calculations,
+`buildr_n_cores` controls loop-check workers, and `farmr_n_cores` controls
+management scheduling workers. Each management worker uses its own weather
+data in memory. Set `farmr_seed` to repeat the same scheduling configuration.
+
+Step 1 also exposes opt-in settings for DEM depression filling, stream burning,
+routing units without an outlet, zonal aquifers, and closed reservoirs. These
+settings change the hydrological model and should match the catchment's
+conceptual model. A compatible local revision 62 executable can be selected
+with `swat_exe` or the `SWATPLUS_EXE` environment variable.
 
 ## Compatibility evidence and limit
 

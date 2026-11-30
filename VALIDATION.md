@@ -1,5 +1,28 @@
 # Validation record
 
+## Version 1.1.0-swat62 (2026-11-30)
+
+- The Windows bundle verifier checked R 4.5.1, 274 installed packages, seven
+  SWAT package pins, eight projects, archive and executable checksums, the
+  plant schema, and the atmospheric deposition modes.
+- Package suites passed 119 expectations across SWATreadR 0.1.0.9016,
+  SWATdoctR 0.1.33, and SWATfarmR 4.0.6. They covered selected-HRU reads and
+  skipped-operation records in in-memory and SQLite scheduling projects.
+- The public 314-HRU example completed Step 1 with the standard settings.
+  A second run exercised the optional raster calculations, two-worker
+  management scheduling, and direct aquifer-to-channel routing. Both runs
+  used the bundled Intel executable and disabled online deposition.
+- Step 2 generated its report with selected daily plant-weather rows. The
+  harvest plots excluded crops flagged by the existing plotting rules.
+  The SWATrunR integration test also returned outputs from the public model.
+- Focused fixtures covered channel migration and idempotence, reservoir and
+  sink connections, zonal aquifers, and rotations that wrap across simulation
+  years. A 205-object loop-check fixture produced the same result with one
+  and two workers.
+
+These checks cover execution and input/output behavior on the public reference
+model and synthetic fixtures.
+
 ## Release 1.0.7-swat62: 2026-10-07
 
 The public bundle's environment verifier passed with portable R 4.5.1,

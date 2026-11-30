@@ -107,6 +107,45 @@ check_date_conflicts1 <- function(){
 
 }
 
+## (2026-11-09) Perennial covers (grass/ley, orchard) that stay over several
+## years of a rotation. A crop code 'xxxx' is treated as perennial when the
+## crop management table also has the schedules 'xxxx_st' (first year: plant
+## + cuts), 'xxxx_end' (last year: cuts + kill) and 'xxxx_1yr' (single year:
+## plant + cut + kill); 'xxxx' itself holds the cuts of the years in between.
+## SWATfarmR repeats the rotation of the simulation period cyclically, so the
+## runs are found on the rotation as a cycle (the year after the last year is
+## the first year). Every run followed by another crop is then planted once
+## and killed once, also across the wrap. A cover present in all years is never
+## killed and gets one initial_plant (added below because its first operation
+## is not 'plant'). SWATfarmR does not allow planting a plant that is growing.
+assign_perennial_roles <- function(rota, crop_mgt_names) {
+  r <- unlist(rota[1, ], use.names = FALSE)
+  per <- unique(r[paste0(r, '_st') %in% crop_mgt_names &
+                  paste0(r, '_end') %in% crop_mgt_names &
+                  paste0(r, '_1yr') %in% crop_mgt_names])
+  if (length(per) == 0 || length(unique(r)) == 1) return(rota)
+  n <- length(r)
+  previous <- c(r[n], r[-n])
+  start <- is.na(r) != is.na(previous) |
+    (!is.na(r) & !is.na(previous) & r != previous)
+  first <- which(start)[1]                       # a year that starts a run
+  idx <- c(first:n, seq_len(first - 1))           # cycle starting there
+  rr <- r[idx]
+  rl <- rle(rr); ends <- cumsum(rl$lengths); starts <- ends - rl$lengths + 1
+  for (k in seq_along(rl$values)) {
+    if (!rl$values[k] %in% per) next
+    if (rl$lengths[k] == 1) {
+      rr[starts[k]] <- paste0(rl$values[k], '_1yr')
+    } else {
+      rr[starts[k]] <- paste0(rl$values[k], '_st')
+      rr[ends[k]]   <- paste0(rl$values[k], '_end')
+    }
+  }
+  r[idx] <- rr
+  rota[1, ] <- as.list(r)
+  rota
+}
+
 build_rotation_schedules <- function(){
 
   skip_all <- which(mgt_crop$operation == 'skip')
@@ -1153,6 +1192,9 @@ build_rotation_schedules <- function(){
 
     }
 
+    # perennial covers kept over several years (2026-11-09)
+    rota <- assign_perennial_roles(rota, mgt_crop$crop_mgt)
+
     mgt_x <- mgt_crop[which(mgt_crop$crop_mgt==rota[1,1]),]
 
     for(k in 2:length(rota)){
@@ -1538,6 +1580,12 @@ write_farmR_input <- function(){
 
   vect2 <- c(substr(rota_schedules2$condition_schedule[-1],1,27),NA)
   idz <- which(substr(rota_schedules2$condition_schedule,1,27) == vect2)+1
+  ## (2026-11-09) Same date window as the previous operation -> same day, but
+  ## only within the same year and field: an operation that starts the next
+  ## year ('+ 1))') or another field keeps its condition. Otherwise e.g. the
+  ## single yearly cut of a perennial collapsed all years into one.
+  idz <- idz[!grepl('+ 1))', rota_schedules2$condition_schedule[idz], fixed = TRUE) &
+               rota_schedules2$land_use[idz] == rota_schedules2$land_use[idz - 1]]
   rota_schedules2$condition_schedule[idz] <- ''
 
   # add infos for generic lu classes

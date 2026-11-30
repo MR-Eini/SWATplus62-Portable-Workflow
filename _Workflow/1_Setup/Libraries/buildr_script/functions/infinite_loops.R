@@ -24,42 +24,86 @@ check_infinite_loops <- function(connect_ids, data_path, type ,n_iter = 50) {
   t0 <- now()
   i <- 1
   ids <- unique(rout_ids$id_from)
-  for (id in ids) {
+  ## Speed-up: for land objects only objects that can be part of a loop need
+  ## the path search. Objects that have no inflow or no outflow inside the
+  ## remaining set can never be on a loop, so they are dropped repeatedly.
+  ## The rows of objects that are on a loop are unchanged; the rows of all
+  ## other objects (is_loop = FALSE) are not used later for land objects.
+  if (type == 'Land') {
+    cand <- ids
+    repeat {
+      lnk <- filter(rout_ids, id_from %in% cand & id_to %in% cand)
+      cand_new <- intersect(lnk$id_from, lnk$id_to)
+      if (length(cand_new) == length(cand)) break
+      cand <- cand_new
+    }
+    ids <- ids[ids %in% cand]
+    cat(' ', length(ids), 'of', length(unique(rout_ids$id_from)),
+        'land objects can be part of a loop and are analysed.\n')
+  }
+  ## FAST: the per-object path search (unchanged code) as a function, run
+  ## serially or over buildr_n_cores parallel R processes.
+  trace_one <- function(id, rout_ids, n_iter) {
     i_iter <- 1
     tbl <- filter(rout_ids, id_from == id)
     all_terminate <- FALSE
-    
-    while (!all_terminate & i_iter < 50) {
+
+    while (!all_terminate & i_iter < n_iter) {
       tbl_to <- filter(rout_ids, id_from %in% tbl$id_to)
       tbl_to <- set_names(tbl_to, c(paste0('id_', i_iter), 'id_to'))
       tbl <- set_names(tbl, c('id' , paste0('id_', 1:i_iter)))
       tbl <- full_join(tbl, tbl_to, by = paste0('id_', i_iter)) %>%
         mutate(id_to = ifelse(id_to == id, -Inf, id_to))
-      
-      is_other_loop <- tbl %>% 
-        pmap(., c) %>% 
-        map_lgl(., ~ match_pair(.x))
-      
+
+      ## Vectorised version of: tbl %>% pmap(., c) %>% map_lgl(., ~ match_pair(.x))
+      is_other_loop <- match_pair_tbl(tbl)
+
       tbl <- mutate(tbl, id_to = ifelse(is_other_loop, Inf, id_to))
-      
+
       i_iter <- i_iter + 1
       all_terminate <- all(tbl$id_to %in% c(NA, -Inf, Inf))
     }
-    
+
     tbl <- set_names(tbl, c('id' ,paste0('id_', 1:i_iter))) %>%
       mutate(is_loop = rowSums(., na.rm = TRUE) == -Inf) #%>%
     # filter(., is_loop)
     tbl[tbl == -Inf] <- id
-    
-    rout_links[[paste0('id_', id)]] <- tbl
-    
-    display_progress(i, length(ids), t0, paste(type, 'object'))
-    i <- i+1
+    tbl
   }
-  
+
+  n_cores <- buildr_cores_to_use(length(ids))
+  if (n_cores <= 1) {
+    for (id in ids) {
+      rout_links[[paste0('id_', id)]] <- trace_one(id, rout_ids, n_iter)
+      display_progress(i, length(ids), t0, paste(type, 'object'))
+      i <- i+1
+    }
+  } else {
+    cat(' ', length(ids), tolower(type), 'objects analysed on', n_cores, 'cores...\n')
+    cl <- parallel::makePSOCKcluster(n_cores)
+    on.exit(parallel::stopCluster(cl), add = TRUE)
+    parallel::clusterCall(cl, function(lib, mpt) {
+      .libPaths(lib)
+      suppressPackageStartupMessages({library(dplyr); library(purrr)})
+      assign('match_pair_tbl', mpt, envir = globalenv())
+      NULL
+    }, .libPaths(), match_pair_tbl)
+    environment(trace_one) <- globalenv()
+    chunks <- split(ids, cut(seq_along(ids), min(length(ids), 8 * n_cores), labels = FALSE))
+    run_ids <- function(ch, one_id_fun, rids, n_iter) lapply(ch, one_id_fun, rout_ids = rids, n_iter = n_iter)
+    environment(run_ids) <- globalenv()
+    res <- parallel::parLapplyLB(cl, chunks, run_ids,
+                                 one_id_fun = trace_one, rids = rout_ids, n_iter = n_iter)
+    rout_links <- unlist(res, recursive = FALSE)
+    names(rout_links) <- paste0('id_', ids)
+  }
+
   finish_progress(length(ids), t0, paste(type, 'objects'))
   cat('\n')
   
+  if (length(rout_links) == 0) {
+    rout_links <- list(tibble(id = numeric(), id_1 = numeric(), is_loop = logical()))
+  }
   rout_links <- rout_links %>%
     bind_rows(.) %>%
     select(starts_with('id'), is_loop) %>%
@@ -339,4 +383,17 @@ resolve_loop_issues <- function(data_path) {
 count_pattern <- function(pattern, sequences) {
   map(pattern, ~str_detect(sequences, .x)) %>% 
     map_int(.,sum)
+}
+
+match_pair_tbl <- function(tbl) {
+  m <- as.matrix(tbl)
+  n_c <- ncol(m)
+  a <- m[, n_c - 1]
+  b <- m[, n_c]
+  valid <- is.finite(a) & is.finite(b)
+  is_match <- rep(FALSE, nrow(m))
+  for (k in seq_len(n_c - 2)) {
+    is_match <- is_match | ((valid & m[, k] == a & m[, k + 1] == b) %in% TRUE)
+  }
+  is_match
 }

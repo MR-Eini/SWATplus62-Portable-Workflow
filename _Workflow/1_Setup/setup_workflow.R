@@ -1,6 +1,6 @@
 ## Workflow for Setup Preparation ----------------------------------------------
 ## 
-## Version 1.0.0
+## Version 1.1.0
 ## Date: 2026-02-26
 ## Developers: Svajunas Plunge    svajunas_plunge@sggw.edu.pl
 ##             Christoph Schürz   christoph.schuerz@ufz.de
@@ -19,6 +19,13 @@
 ## data to a pre-calibrated model setup. Additionally, you can utilize other 
 ## workflows provided by the development team for soft and hard calibration/
 ## validation of the model, running scenarios, etc.
+##
+## Version 1.1.0 (generic fixes): optional corrections for the aquifer set-up,
+## the aquifer-channel connection, closed reservoirs and the land object routing
+## of SWATbuildR were added in the steps 2, 5c, 5d, 9 and 17. All of them are
+## controlled by the optional settings at the end of the "SWATbuilder settings"
+## block in settings.R; if a setting is missing the default given there is used.
+## See README.md for the public settings and setup instructions.
 
 ## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 ## 1) Initializing the workflow -----
@@ -172,10 +179,61 @@ project_config$input_files_dir <- "."
 dbExecute(db, "UPDATE project_config SET input_files_dir = '.'")
 dbDisconnect(db)
 
+## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+## 5b) Breaking loops between touching reservoirs -----
+## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+## SWATbuildR links reservoirs that touch each other in BOTH directions
+## (res A -> res B and res B -> res A). SWAT+ then stops with
+## "An infinite loop is detected in the connect file(s)".
+## For every such pair only the link from the higher reservoir to the lower
+## one is kept (mean elevation; if equal: from the smaller to the larger one).
+## A reservoir that loses its only outflow gets out_tot = 0 and is later
+## routed to the aquifer in step 17 like the other closed reservoirs.
+source(file.path(lib_path, 'model_fixes', 'reservoirs.R'))
+fix_reciprocal_reservoir_links(db_path)
+
 ## After this step, the model setup .sqlite database is fully prepared. If you 
 ## wish to investigate, review, or update parameters, you can use tools such as 
 ## SWATPlusEditor, DB Browser for SQLite, or any other open-source tools. 
 ## Additionally, R packages like RSQLite could be applied for these purposes."
+
+## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+## 5c) Routing units without outflow -> aquifer (optional) -----
+## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+## Routing units that have no surface or lateral outflow after SWATbuildR lose
+## all their runoff: water and nutrients disappear from the balance. Their total
+## outflow is sent to the aquifer instead, from where it returns to the channels.
+## Switch: fix_sinks_to_aquifer in settings.R.
+## Description: Libraries/model_fixes/sink_routing.R
+if (isTRUE(get0('fix_sinks_to_aquifer', ifnotfound = FALSE))) {
+  source(paste0(lib_path, '/model_fixes/sink_routing.R'))
+  fix_sink_routing(db_path)
+}
+
+## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+## 5d) Aquifer parameters and optional zonal aquifers -----
+## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+## SWATbuildR creates one aquifer for the whole catchment with fixed default
+## parameters. Two optional changes (both off unless set in settings.R):
+## - aquifer_params: new values for aquifer_aqu parameters (e.g. alpha_bf,
+##   spec_yld), for all aquifers or for selected ones.
+## - aquifer_zones_path: polygon layer with an integer column aqu_id (1..N).
+##   One aquifer is created per polygon, so that recharge of a zone returns only
+##   to the channels of that zone instead of to all channels of the catchment in
+##   proportion to channel length. Useful for large catchments in which recharge
+##   differs strongly between parts (geology, climate).
+## Description: Libraries/model_fixes/aquifers.R
+source(paste0(lib_path, '/model_fixes/aquifers.R'))
+aquifer_zones_path <- get0('aquifer_zones_path', ifnotfound = NULL)
+aquifer_params     <- get0('aquifer_params', ifnotfound = NULL)
+if (!is.null(aquifer_zones_path)) {
+  build_zonal_aquifers(db_path, aquifer_zones_path, params = aquifer_params)
+} else {
+  set_aquifer_parameters(db_path, aquifer_params)
+}
 
 ## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 ## 6) Writing model setup text files into folder with write.exe -----
@@ -188,6 +246,10 @@ dir_path <- file.path(dirname(db_path))
 ## (In case you get error in this step the workaround can be opening database 
 ## with SWATPluseditor and writing SWAT input files with it.)
 exe_copy_run(file.path("..", "..", "bin"), dir_path, "write.exe")
+
+## hyd-sed-lte.cha ('order' = null) is fixed for SWAT+ rev 62 by
+## swat62_migrate_channels() in ../swat62.R, called from swat62_migrate_inputs()
+## in step 19; swat_run_checked() stops if the file is still not readable.
 
 ## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 ## 7) Checking land connectivity -----
@@ -236,11 +298,39 @@ atmo_dep_data <- configure_atmo_dep(
 ## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 # A SWATbuildR model setup only has one single aquifer (in its current 
-# version). This aquifer is linked with all channels through a channel-
-# aquifer-link file (aqu_cha.lin) in order to maintain recharge from the
-# aquifer into the channels using the geomorphic flow option of SWAT+
+# version; several if zonal aquifers were set in step 5d). The aquifer is
+# linked with the channels through a channel-aquifer-link file (aqu_cha.lin)
+# in order to maintain recharge from the aquifer into the channels using the
+# geomorphic flow option of SWAT+.
+#
+# Option aquifer_routing in settings.R:
+#  'con'        aquifer outflow is routed to the channels in
+#               aquifer.con; fractions proportional to channel length, i.e. the
+#               same distribution as the geomorphic option. aqu_cha.lin is
+#               written but switched off in file.cio.
+#  'geomorphic' default approach, aqu_cha.lin is active.
+# With the geomorphic option SWAT+ rev 62 adds the
+# aquifer flow to a channel as rto = aqu_inflo / ht1%flo (sd_channel_control3.f90).
+# On a day on which a channel has no inflow ht1%flo = 0, the result is NaN and
+# the water of everything downstream is lost. Channels without inflow (e.g.
+# headwater channels without routing units) are the typical trigger; the symptom
+# is a low mean flow, mainly in dry periods, and NaN in channel_sd_*.txt.
+# See Libraries/model_fixes/aquifers.R.
 
-link_aquifer_channels(dir_path)
+## link_aquifer_channels() comes from buildR - load it if step 2 was skipped
+if (!exists('link_aquifer_channels'))
+  source(paste0(lib_path, '/buildr_script/functions/aquifer.R'))
+if (!exists('route_aquifers_to_channels'))
+  source(paste0(lib_path, '/model_fixes/aquifers.R'))
+aquifer_routing <- get0('aquifer_routing', ifnotfound = 'geomorphic')
+if (!aquifer_routing %in% c('con', 'geomorphic'))
+  stop("aquifer_routing must be 'con' or 'geomorphic'.")
+if (!is.null(get0('aquifer_zones_path', ifnotfound = NULL))) {
+  link_aquifer_channels_zonal(dir_path, db_path)
+} else {
+  link_aquifer_channels(dir_path)
+}
+if (identical(aquifer_routing, 'con')) route_aquifers_to_channels(dir_path, db_path)
 
 ## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 ## 10) Adding point sources data ----
@@ -385,8 +475,13 @@ frm$add_variable(api, "api", asgn)
 ## Reading schedules, scheduling operations and writing management files
 frm$read_management(mgt, discard_schedule = TRUE)
 
-## Reading schedules, scheduling operations and writing management files
-frm$schedule_operations(start_year = start_y, end_year = end_y, replace = 'all')
+## Scheduling operations. farmr_n_cores in settings.R sets the number of cores
+## (1 = original serial frm$schedule_operations(..., replace = 'all')).
+source(paste0(lib_path, '/farmR_parallel_schedule.R'))
+## Years from settings.R (start_y = st_year, end_y = end_year). They must lie
+## within the weather data; operations that cannot be scheduled are skipped.
+schedule_operations_parallel(frm, start_year = start_y, end_year = end_y,
+                             n_cores = farmr_n_cores, seed = farmr_seed)
 
 #Must match with calibration and validation period + warm up period.
 frm$write_operations(start_year = start_y, end_year = end_y)
@@ -427,24 +522,41 @@ if (!all(required_con %in% names(reservoir_con))) {
 res_idx <- match(reservoir_con$obj_id, reservoir_res$id)
 hyd_idx <- match(reservoir_res$hyd[res_idx], hydrology_res$name)
 if (anyNA(res_idx) || anyNA(hyd_idx)) stop('Reservoir tables cannot be matched by id and hydrology name.')
+## Closed reservoirs (no surface outlet). In SWAT+ rev 62 seepage (k > 0) removes
+## water from the model without recharging an aquifer, and an 'rhg' link from a
+## reservoir carries no water (res_control.f90; see Libraries/model_fixes/
+## reservoirs.R). With closed_reservoirs_to_aquifer = TRUE (settings.R)
+## these reservoirs get a 'tot' link to the aquifer, a decision table that
+## releases the volume above the principal volume to the aquifer over
+## closed_res_release_days days, and k = 0. With FALSE the original treatment is
+## kept ('rhg' link, no release, k = 0.1).
+to_aquifer <- isTRUE(get0('closed_reservoirs_to_aquifer', ifnotfound = FALSE))
 unconnected <- reservoir_con$out_tot == 0L |
-  (reservoir_con$obj_typ_1 == 'aqu' & reservoir_con$obj_id_1 == 1L &
-     reservoir_con$hyd_typ_1 == 'rhg')
+  (reservoir_con$obj_typ_1 %in% 'aqu' & reservoir_con$hyd_typ_1 %in% 'rhg')
+if (!exists('reservoir_aquifer_ids'))
+  source(paste0(lib_path, '/model_fixes/aquifers.R'))
 reservoir_con$out_tot[unconnected] <- 1L
 reservoir_con$obj_typ_1[unconnected] <- 'aqu'
-reservoir_con$obj_id_1[unconnected] <- 1L
-reservoir_con$hyd_typ_1[unconnected] <- 'rhg'
+## aquifer of the zone of the reservoir (aquifer 1 if there is one aquifer)
+reservoir_con$obj_id_1[unconnected] <- reservoir_aquifer_ids(db_path, reservoir_con$id[unconnected])
+reservoir_con$hyd_typ_1[unconnected] <- if (to_aquifer) 'tot' else 'rhg'
 reservoir_con$frac_1[unconnected] <- 1
-reservoir_res$rel[res_idx[unconnected]] <- 'null'
+reservoir_res$rel[res_idx[unconnected]] <- if (to_aquifer) 'seep_aqu' else 'null'
 reservoir_res$sed[res_idx[unconnected]] <- 'sedres1'
 reservoir_res$nut[res_idx[unconnected]] <- 'nutres1'
-hydrology_res$k[hyd_idx] <- ifelse(unconnected, 0.1, 0)
+hydrology_res$k[hyd_idx] <- if (to_aquifer) 0 else ifelse(unconnected, 0.1, 0)
 hydrology_res$evap_co[hyd_idx] <- 0.8
 hydrology_res$shp_co1[hyd_idx] <- 0
 hydrology_res$shp_co2[hyd_idx] <- 0
 SWATreadR::write_swat(reservoir_con, file.path(dir_path, 'reservoir.con'), overwrite = TRUE)
 SWATreadR::write_swat(reservoir_res, file.path(dir_path, 'reservoir.res'), overwrite = TRUE)
 SWATreadR::write_swat(hydrology_res, file.path(dir_path, 'hydrology.res'), overwrite = TRUE)
+if (to_aquifer && any(unconnected)) {
+  source(paste0(lib_path, '/model_fixes/reservoirs.R'))
+  add_reservoir_release_table(file.path(dir_path, 'res_rel.dtl'), name = 'seep_aqu',
+                              const = get0('closed_res_release_days', ifnotfound = 30))
+  cat(sum(unconnected), 'closed reservoirs release water above the principal volume to the aquifer.\n')
+}
 
 ## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 ## 18) Updating any other files (if needed) -----
@@ -496,15 +608,14 @@ print(paste0("Your setup is located in the ", getwd(), "/", clean_path))
 ## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 ## 21) Adding calibration.cal to SWAT model (preparing calibrated setup) -----
 ## >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-stop("Remove this if you have calibration.cal file")
-
-cal_file_nb <- 1
-cal_file <- paste0(lib_path, "/calibration_cal/calibration", as.character(cal_file_nb), ".cal")
-file.copy(from = cal_file, 
-          to = paste0(clean_path, "/calibration.cal"), overwrite = TRUE)
-
-## Updating file.cio file
-file_cio_path <- file.path(clean_path, 'file.cio')
-file_cio <- SWATreadR::swat_cio_set(readLines(file_cio_path), 'chg', 2L,
-                                    'calibration.cal')
-writeLines(file_cio, file_cio_path)
+calibration_file <- get0('calibration_file', ifnotfound = NULL)
+if (!is.null(calibration_file)) {
+  target <- file.path(clean_path, 'calibration.cal')
+  if (!file.copy(calibration_file, target, overwrite = TRUE)) {
+    stop('Could not install the configured calibration file: ', calibration_file)
+  }
+  file_cio_path <- file.path(clean_path, 'file.cio')
+  file_cio <- SWATreadR::swat_cio_set(readLines(file_cio_path), 'chg', 2L,
+                                      'calibration.cal')
+  writeLines(file_cio, file_cio_path)
+}

@@ -9,59 +9,78 @@ prepare_terrain_land <- function(data_path) {
   dem_path <- paste0(data_path, '/raster/dem.tif')
   dem_fill_brch_path <- paste0(data_path, '/raster/dem_fill_brch.tif')
   dem_watr_burn_path <- paste0(data_path, '/raster/dem_watr_burn.tif')
-  
-  dem_res <- mean(res(dem))
-  
-  wbt_fill_single_cell_pits(dem = dem_path,
-                            output = dem_fill_brch_path)
+
+  dem_in <- dem_path
+  burn_path <- net_opt('buildr_stream_burn_path', NULL)
+  if (!is.null(burn_path)) {
+    depth <- net_opt('buildr_stream_burn_depth', 2)
+    field <- net_opt('buildr_stream_burn_field', NULL)
+    values <- net_opt('buildr_stream_burn_values', NULL)
+    dem0 <- rast(dem_path)
+    stl <- read_sf(burn_path)
+    if (!is.null(field) && !is.null(values)) {
+      if (!field %in% names(stl)) stop('buildr_stream_burn_field "', field, '" not found in ', burn_path)
+      stl <- stl[stl[[field]] %in% values, ]
+    }
+    stl <- st_transform(st_zm(stl), crs(dem0))
+    brn <- rasterize(vect(stl), dem0, field = 1, touches = TRUE, background = 0)
+    dem_b <- dem0 - depth * brn
+    dem_in <- paste0(data_path, '/raster/dem_stream_burn.tif')
+    writeRaster(dem_b, dem_in, overwrite = TRUE, datatype = 'FLT4S')
+    cat('  [network fix] burnt', nrow(stl), 'stream segments (', depth, 'm )\n')
+  }
+
+  dem_res <- mean(res(rast(dem_in)))
+  wbt_fill_single_cell_pits(dem = dem_in, output = dem_fill_brch_path)
   wbt_breach_depressions_least_cost(dem = dem_fill_brch_path,
                                     output = dem_fill_brch_path,
                                     dist = ceiling(20/dem_res),
                                     fill = TRUE)
-  
-  wbt_fill_depressions_wang_and_liu(dem = dem_fill_brch_path,
-                                    output = dem_fill_brch_path)
-  
+  if (isTRUE(net_opt('buildr_fix_flats', FALSE))) {
+    wbt_fill_depressions(dem = dem_fill_brch_path, output = dem_fill_brch_path,
+                         fix_flats = TRUE)
+    cat('  [network fix] depressions filled with fix_flats = TRUE\n')
+  } else {
+    wbt_fill_depressions_wang_and_liu(dem = dem_fill_brch_path,
+                                      output = dem_fill_brch_path)
+  }
+
   dem <- rast(dem_fill_brch_path)
   dem_res <- mean(res(dem))
-  
   vct_files <- list.files(paste0(data_path, '/vector'))
-  
+
   if('cha.shp' %in% vct_files) {
-    cha <- read_sf(paste0(data_path, '/vector/cha.shp')) %>% 
+    cha <- read_sf(paste0(data_path, '/vector/cha.shp')) %>%
       filter(., type == 'cha')
-    
     write_sf(cha, paste0(data_path, '/vector/cha_surf.shp'))
-    
     cha_buf <- st_buffer(cha, 0.5*dem_res) %>%
       mutate(., id = - id)
     cha_rst <- rasterize(vect(cha_buf), dem, 'id')
-    writeRaster(cha_rst, 
+    writeRaster(cha_rst,
                 paste0(data_path, '/raster/cha_id_buffer_rst.tif'),
                 overwrite = TRUE)
-    
     cha_burn <- !is.na(cha_rst)
     cha_burn <- -20*cha_burn
     dem <- dem + cha_burn
   }
-  
+
   if('res.shp' %in% vct_files) {
     res  <- read_sf(paste0(data_path, '/vector/res.shp'))
     res_rst <- rasterize(vect(res), dem, 'id')
-    writeRaster(res_rst, paste0(data_path, '/raster/res_id_rst.tif'), 
+    writeRaster(res_rst, paste0(data_path, '/raster/res_id_rst.tif'),
                 overwrite = TRUE)
     res_burn <- !is.na(res_rst)
     res_burn <- -20*res_burn
     dem <- dem + res_burn
   }
-  
+
   writeRaster(dem, dem_watr_burn_path, overwrite = TRUE)
   wbt_reclass(dem_watr_burn_path, dem_watr_burn_path,
               reclass_vals = "-10;9999999;9999999")
-  
+
   fpnt_path <- paste0(data_path, '/raster/fpnt_dem_watr_burn.tif')
   flac_path <- paste0(data_path, '/raster/flac_dem_watr_burn.tif')
-  
+
   wbt_d8_pointer(dem_watr_burn_path, fpnt_path)
   wbt_d8_flow_accumulation(dem_watr_burn_path, flac_path)
 }
@@ -176,34 +195,8 @@ calculate_land_connectivity <- function(data_path) {
   
   cat('\nCleaning up land object connectivities...\n')
   
-  i <- 1
-  n_entry <- nrow(connect_ids)
-  
-  while (i <= n_entry) {
-    i_match <- which(connect_ids$id_from == connect_ids$id_to[i] &
-                       connect_ids$id_to == connect_ids$id_from[i])
-    if(length(i_match) == 1) {
-      if(connect_ids$flow_acc[i] > connect_ids$flow_acc[i_match]) {
-        connect_ids$flow_acc[i] <- connect_ids$flow_acc[i] - connect_ids$flow_acc[i_match]
-        connect_ids <- connect_ids[-i_match,]
-        if(i_match != i + 1) {
-          i <- i + 1
-        }
-      } else if (connect_ids$flow_acc[i] < connect_ids$flow_acc[i_match]) {
-        connect_ids$flow_acc[i_match] <- connect_ids$flow_acc[i_match] - connect_ids$flow_acc[i]
-        connect_ids <- connect_ids[-i,]
-      } else {
-        connect_ids <- connect_ids[-i_match,]
-        connect_ids <- connect_ids[-i,]
-      }
-      n_entry <- nrow(connect_ids)
-    } else if (length(i_match) > 1) {
-      stop('More than 1 row with a match found!')
-    } else {
-      i <- i + 1
-    }
-  }
-  
+  connect_ids <- net_reverse_connections(connect_ids)
+
   cat(green('  \U2714 '), 'Done!')
   cat('\n\n')
   cat("Analyzing land objects for 'sink units':\n")

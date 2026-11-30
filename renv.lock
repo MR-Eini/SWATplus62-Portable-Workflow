@@ -740,12 +740,12 @@
     },
     "SWATdoctR": {
       "Package": "SWATdoctR",
-      "Version": "0.1.32",
+      "Version": "0.1.33",
       "Source": "Local"
     },
     "SWATfarmR": {
       "Package": "SWATfarmR",
-      "Version": "4.0.5",
+      "Version": "4.0.6",
       "Source": "unknown",
       "Type": "Package",
       "Title": "Simple rule based scheduling of management operations in SWAT",
@@ -875,7 +875,7 @@
     },
     "SWATreadR": {
       "Package": "SWATreadR",
-      "Version": "0.1.0.9015",
+      "Version": "0.1.0.9016",
       "Source": "Local"
     },
     "SWATrunR": {

@@ -15,26 +15,36 @@ library(gridExtra)
 # https://doi.org/10.1016/j.envsoft.2023.105878
 
 setup_path <- "../1_Setup/Temp/clean_setup"
+start_date <- 20040101
+end_date <- 20231231
+years_skip <- 3L
+hru_id_plot <- c(103, 117, 160, 205, 274)
+plot_years <- 2010:2023
+
+# Only this run needs daily plant output for the report. SWAT+ writes all HRUs
+# to disk, while SWATdoctR reads only the HRUs selected for the LAI/biomass plot.
+swat62_check_channels(setup_path)
 
 # nostress = 0 activates all stress factors for plant growth
 Run_1 <- run_swat_verification(
   setup_path,
   outputs = c("wb", "mgt", "plt"),
-  start_date = 20040101,
-  end_date = 20231231,
-  years_skip = 3,
+  start_date = start_date,
+  end_date = end_date,
+  years_skip = years_skip,
   nostress = 0,
-  keep_folder = FALSE
+  keep_folder = FALSE,
+  hru_ids = hru_id_plot
 )
 
 
 # nostress = 1 deactivates all stress factors
 Run_2 <- run_swat_verification(
   setup_path,
-  outputs = c("wb", "mgt", "plt"),
-  start_date = 20040101,
-  end_date = 20231231,
-  years_skip = 3,
+  outputs = c("wb", "mgt"),
+  start_date = start_date,
+  end_date = end_date,
+  years_skip = years_skip,
   nostress = 1,
   keep_folder = FALSE
 )
@@ -42,15 +52,20 @@ Run_2 <- run_swat_verification(
 # nostress = 2 deactivates only nutrient stresses
 Run_3 <- run_swat_verification(
   setup_path,
-  outputs = c("wb", "mgt", "plt"),
-  start_date = 20040101,
-  end_date = 20231231,
-  years_skip = 3,
+  outputs = c("wb", "mgt"),
+  start_date = start_date,
+  end_date = end_date,
+  years_skip = years_skip,
   nostress = 2,
   keep_folder = FALSE
 )
 
 sim_list <- list (all_str = Run_1, no_str = Run_2, nutrient_str = Run_3)
+for (name in names(sim_list)) {
+  if (is.character(sim_list[[name]])) {
+    stop(name, " verification run failed\n", paste(sim_list[[name]], collapse = "\n"))
+  }
+}
 
 pdf("plots.pdf", width = 15, height = 25)  # General dimensions for the PDF
 
@@ -120,10 +135,9 @@ popViewport()
 grid.newpage()
 pushViewport(viewport(width = 0.9, height = 0.5))
 print(plot_hru_pw_day(Run_1,
-                      ## select different crops using hur id
-                      hru_id = c(103, 117, 160, 205, 274),
+                      hru_id = hru_id_plot,
                       var = c('lai', 'bioms'),
-                      years = 2010:2023,
+                      years = plot_years,
                       add_crop = TRUE), newpage = FALSE)
 popViewport()
 

@@ -13,7 +13,6 @@ local({
   library <- file.path(root, "renv/library")
   .libPaths(c(library, .Library))
   Sys.setenv(SWAT_BUNDLE_ROOT = root, SWAT_PACKAGE_LIBRARY = library,
-             SWATPLUS_EXE = file.path(root, "bin/swatplus-62-ifo-win_amd64-Rel.exe"),
              SWAT_WRITE_EXE = file.path(root, "bin/write.exe"),
              WHITEBOX_EXE = file.path(root, "bin/WBT/whitebox_tools.exe"))
 })

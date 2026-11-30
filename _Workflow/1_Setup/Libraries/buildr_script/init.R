@@ -3,8 +3,47 @@
 # ------------------------------------------------------------------
 
 # Load R functions -------------------------------------------------
-fns <- sapply(list.files('./functions', full.names = T), source)
-rm(fns) 
+## Only source R scripts. Windows/cloud-sync clients may drop hidden files
+## (e.g. desktop.ini) into the folder, which are not valid R code.
+fns <- sapply(list.files('./functions', pattern = '\\.[Rr]$', full.names = T), source)
+rm(fns)
+
+if (isTRUE(get0('buildr_fast_rasters', ifnotfound = FALSE))) {
+  calculate_land_connectivity <- calculate_land_connectivity_fast
+  check_raster_coverage <- check_raster_coverage_fast
+  aggregate_hru_dem_soil <- aggregate_hru_dem_soil_fast
+}
+
+if (isTRUE(get0('buildr_print_timing', envir = globalenv(), ifnotfound = FALSE))) {
+  for (.fn in c('check_polygon_topology', 'split_land_layer', 'check_line_topology',
+                'check_cha_res_connectivity', 'check_land_drain_ids',
+                'check_raster_coverage', 'save_dem_slope_raster', 'save_soil_raster',
+                'aggregate_hru_dem_soil', 'build_soil_data', 'prepare_terrain_land',
+                'calculate_land_connectivity', 'reduce_land_connections',
+                'check_infinite_loops', 'resolve_loop_issues',
+                'build_water_object_connectivity', 'prepare_water_links',
+                'prepare_terrain_water', 'build_landuse', 'build_hru_input',
+                'add_wetlands', 'build_cha_input', 'build_res_input',
+                'build_rout_con_out', 'build_rout_input', 'build_ls_unit_input',
+                'build_single_aquifer_files', 'add_point_sources',
+                'create_swatplus_database')) {
+    if (exists(.fn, envir = globalenv(), inherits = FALSE) &&
+        is.null(attr(get(.fn, envir = globalenv()), 'buildr_timed'))) {
+      local({
+        f <- get(.fn, envir = globalenv()); nm <- .fn
+        w <- function(...) {
+          t0 <- Sys.time()
+          on.exit(cat(sprintf('  [time] %s: %.2f min\n', nm,
+                              as.numeric(difftime(Sys.time(), t0, units = 'mins')))))
+          f(...)
+        }
+        attr(w, 'buildr_timed') <- TRUE
+        assign(nm, w, envir = globalenv())
+      })
+    }
+  }
+  rm(.fn)
+}
 
 # Initialize paths -------------------------------------------------
 ## The model setup process generates raster and vector data. The paths
