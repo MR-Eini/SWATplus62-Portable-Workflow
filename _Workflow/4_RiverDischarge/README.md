@@ -99,6 +99,12 @@ It then reads initial HRU-level values for `perco`, `cn3_swf`, and `latq_co` usi
 | `cn3_swf.hru` | Translated into low/mod/high group-specific ranges. | The original normalized `cn3_swf` column is replaced by group-specific parameter columns. |
 | `latq_co.hru` | Translated into low/mod/high group-specific ranges. | The original normalized `latq_co` column is replaced by group-specific parameter columns. |
 
+> **Tile-drained HRUs: `perco` and `cn3_swf` have no effect.** At start-up, SWAT+ rev. 62 (`topohyd_init`) sets `perco` = 0.1 and `cn3_swf` = 0.95 for every HRU with tile drainage, whatever `hydrology.hyd` contains, and both hard calibration (`calibration.cal`) and soft calibration skip these HRUs for the two parameters. This applies to the official exe and to the CREATE exe up to `v62.0.0-create.3`. It is a design choice of the model, and the run gives no warning.
+>
+> - The two parameters act only on HRUs without tile drainage. Check the drained share of the catchment (`tile` column in `landuse.lum`) before you interpret their sensitivity. In CREATE setups it ranges from 14% to 66% of the area.
+> - The initial values that `group_hydr_values()` reads from `hydrology.hyd` are not the values the model uses for drained HRUs.
+> - For drained HRUs, use the tile parameters instead, for example `tile_dep.hru` and `tile_lag.hru`. `tile_lag` and `tile_latk` need the CREATE exe `v62.0.0-create.3` or later: in the official 62.0.0, calibrating `tile_lag` has no effect and `tile_latk` overwrites the drain lag.
+
 ## 6. Step 2 — Define SWAT+ outputs
 
 **Script:** `workflow/02_define_output.R`
