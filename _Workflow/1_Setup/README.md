@@ -178,16 +178,17 @@ smaller than the topographic area.
 
 ### 4.1.2 Point sources in revision 62
 
-- `exco` (written in step 10): 62.0.0 expects another layout of `exco.exc` and
-  `exco_om.exc` (id column, second header line) than the SWAT+ Editor and SWATprepR
-  write, and does not assign the loads to the objects (`exco_read_om.f90`). The load is
-  zero. Step 10 warns about it.
-- Loads in `pnt_data.xlsx` are daily: `flo` in m3, `sed` in **t**, all others in kg.
-  Wrong units or coordinates have no visible effect as long as the loads are zero, so
-  check them before you use an executable in which point sources work.
-- `recall`: revision 62 reads the list only from `recall_db.rec`. With the former
-  `recall.rec` the model stops on the first day with an access violation in
-  `command.f90`.
+Point sources work with the default executable (CREATE build 4).
+
+- **Check `pnt_data.xlsx` first:** loads are daily, `flo` in m3, `sed` in **t**, all others
+  in kg. With earlier executables the loads were zero, so wrong units, coordinates or
+  channels had no visible effect. Two of our own projects had sediment in kg.
+- `exco` (written in step 10): the official 62.0.0 and CREATE builds before 4 give zero
+  load, because they expect another layout of `exco.exc` and `exco_om.exc` and do not
+  assign the loads to the objects. Step 10 warns if `swat_exe` is such an executable.
+- `recall` (time series): `recall.rec` is read by CREATE build 4. The official 62.0.0 and
+  earlier builds read only `recall_db.rec` and stop with an access violation without it.
+  Subdaily series are not supported.
 
 ### 4.2 SWATfarmR input settings
 

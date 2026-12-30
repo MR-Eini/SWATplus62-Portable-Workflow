@@ -47,9 +47,10 @@ test_channel_geometry <- function() {
   stopifnot(abs(slope[1] - 0.002) < 1e-4, is.na(slope[2]))
   stopifnot(same(channel_sinuosity(cha), c(1.05, 1.05)))
 
-  # Default executable is CREATE build 3; the official one lacks the fixes
-  stopifnot(swat62_has_create_fixes(),
-            !swat62_has_create_fixes(file.path(root, 'bin', 'swatplus-62-ifo-win_amd64-Rel.exe')))
+  # Default executable is CREATE build 4; the official one lacks the fixes
+  official <- file.path(root, 'bin', 'swatplus-62-ifo-win_amd64-Rel.exe')
+  stopifnot(swat62_has_create_fixes(), !swat62_has_create_fixes(official),
+            swat62_routes_exco(), !swat62_routes_exco(official))
   cat('OK: channel width, depth, drainage area, slope and executable check.\n')
 }
 

@@ -4,7 +4,7 @@
 
 ## SWAT+ executable name in the bundle's bin folder, or an absolute path.
 ## SWATPLUS_EXE or SWAT_EXE can override this setting for one session.
-## Default: SWAT+ 62.0.0 CREATE build 3 (release v62.0.0-create.3 of
+## Default: SWAT+ 62.0.0 CREATE build 4 (release v62.0.0-create.4 of
 ## https://github.com/MR-Eini/swatplus-62-create). The official revision 62
 ## executable is also in bin: "swatplus-62-ifo-win_amd64-Rel.exe".
 swat_exe <- "swatplus-62.0.0-create-ifo-win_amd64-Rel.exe"
