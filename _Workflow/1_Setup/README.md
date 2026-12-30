@@ -121,7 +121,7 @@ settings.R centralizes the editable project paths, simulation years, SWATbuildR 
 
 | **Variable** | **Current value**                    | **Meaning / required action**                                                                                 |
 |--------------|--------------------------------------|---------------------------------------------------------------------------------------------------------------|
-| swat_exe     | swatplus-62-ifo-win_amd64-Rel.exe    | Executable filename in the bundle's bin directory or an absolute path. Step 1 stages the selected executable in `Temp/clean_setup`. |
+| swat_exe     | swatplus-62.0.0-create-ifo-win_amd64-Rel.exe | Executable filename in the bundle's bin directory or an absolute path. Step 1 stages the selected executable in `Temp/clean_setup`. |
 | res_path     | Temp                                 | Output folder. The script deletes/recreates this folder after user confirmation.                              |
 | data_path    | Data                                 | Root folder for pre-processed inputs.                                                                         |
 | lib_path     | Libraries                            | Root folder for helper scripts and executables.                                                               |
@@ -154,6 +154,36 @@ settings.R centralizes the editable project paths, simulation years, SWATbuildR 
 | frc_thres               | Connectivity simplification threshold. Current value is 0.4.                            |
 | wetland_landuse         | SWAT+ plant codes treated as wetland land uses.                                         |
 | max_point_dist          | Maximum point source distance to channel/reservoir, in meters.                          |
+
+### 4.1.1 Channel geometry, slope and routing settings
+
+| **Variable** | **Default** | **Meaning** |
+|---|---|---|
+| lup_cha_wd_a, lup_cha_wd_b | 2.70, 0.352 | Channel width = a * A^b in m, A = drainage area in km2 |
+| lup_cha_dp_a, lup_cha_dp_b | 0.30, 0.213 | Channel depth = a * A^b in m |
+| lup_cha_wd_mult, lup_cha_dp_mult | 1, 1 | Multipliers of width and depth |
+| lup_cha_geom_amin_km2 | 0 | Smallest area used in the two equations |
+| lup_cha_mann, lup_cha_cov, lup_cha_vcr_coef, lup_cha_bankfull_flo | 0.05, 0.005, 1, 1 | Manning's n, bank cover, critical velocity factor, bankfull flow factor |
+| lup_cha_n_conc, lup_cha_p_conc, lup_cha_p_bio | 0 | N, P and bioavailable P in the channel banks |
+| cha_slope_dem | dem.tif | DEM for the slope of flattened channels; 'none' switches it off |
+| cha_slope_dem_below | 1e-4 | Slope below which the original DEM is used; Inf = all channels |
+| cha_slope_frac, cha_min_slope | 0.2, 1e-4 | Share of the length averaged at each end; lower limit of the slope |
+| aquifer_routing | con | 'geomorphic' only with CREATE build 3 or later (step 9 warns otherwise) |
+| fix_sinks_to_aquifer | TRUE | Routing units without outflow drain to the aquifer |
+| closed_reservoirs_to_aquifer | TRUE | Reservoirs without outlet release water to the aquifer |
+
+The drainage area counts only land and reservoirs that are connected to the channel
+network. In catchments with many closed depressions or lakes without an outlet it is
+smaller than the topographic area.
+
+### 4.1.2 Point sources in revision 62
+
+- `exco` (written in step 10): the statement that assigns the load to the object is
+  commented out in `exco_read_om.f90` of 62.0.0, so the load is zero. Step 10 warns
+  about it.
+- `recall`: revision 62 reads the list only from `recall_db.rec`. With the former
+  `recall.rec` the model stops on the first day with an access violation in
+  `command.f90`.
 
 ### 4.2 SWATfarmR input settings
 

@@ -1,3 +1,7 @@
+# SWATtunR 0.3.16
+
+* Merged upstream links to the swativerse website and repositories. No code changes.
+
 # SWATtunR 0.3.13
 * Updated `calc_gof()` function to include additional option to average for a selected period.
 * Included the link to the **SWATtunR** article in the website. 
@@ -12,7 +16,7 @@
 # SWATtunR 0.3.11
 
 * Added `plot_cal_val()` function to visualize calibration and validation results.
-* Removed quality assurance vignettes from this package to the [SWATdoctR](https://biopsichas.github.io/SWATdoctR/) package.
+* Removed quality assurance vignettes from this package to the [SWATdoctR](https://swativerse.github.io/SWATdoctR/) package.
 
 # SWATtunR 0.3.10
 

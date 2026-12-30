@@ -14,7 +14,7 @@ model_path <- normalizePath(args[[1]], winslash = "/", mustWork = TRUE)
 Sys.setenv(
   SWAT_BUNDLE_ROOT = bundle_root,
   SWAT_PACKAGE_LIBRARY = bundle_library,
-  SWATPLUS_EXE = file.path(bundle_root, "bin", "swatplus-62-ifo-win_amd64-Rel.exe")
+  SWATPLUS_EXE = file.path(bundle_root, "bin", "swatplus-62.0.0-create-ifo-win_amd64-Rel.exe")
 )
 
 library(SWATrunR)

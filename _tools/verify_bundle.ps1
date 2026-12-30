@@ -61,6 +61,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Workflow dependency audit failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Atmospheric deposition mode test failed.' }
 & $rscript --vanilla (Join-Path $PSScriptRoot 'test_ltlv_workflow.R')
 if ($LASTEXITCODE -ne 0) { throw 'Workflow migration and routing tests failed.' }
+& $rscript --vanilla (Join-Path $PSScriptRoot 'test_channel_geometry.R')
+if ($LASTEXITCODE -ne 0) { throw 'Channel geometry tests failed.' }
 
 $pointerCount = 0
 Get-ChildItem -LiteralPath $bundleRoot -File -Recurse -Include *.exe,*.dll | ForEach-Object {

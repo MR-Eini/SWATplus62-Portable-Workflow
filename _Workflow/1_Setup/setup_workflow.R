@@ -207,7 +207,7 @@ fix_reciprocal_reservoir_links(db_path)
 ## outflow is sent to the aquifer instead, from where it returns to the channels.
 ## Switch: fix_sinks_to_aquifer in settings.R.
 ## Description: Libraries/model_fixes/sink_routing.R
-if (isTRUE(get0('fix_sinks_to_aquifer', ifnotfound = FALSE))) {
+if (isTRUE(get0('fix_sinks_to_aquifer', ifnotfound = TRUE))) {
   source(paste0(lib_path, '/model_fixes/sink_routing.R'))
   fix_sink_routing(db_path)
 }
@@ -307,8 +307,9 @@ atmo_dep_data <- configure_atmo_dep(
 #  'con'        aquifer outflow is routed to the channels in
 #               aquifer.con; fractions proportional to channel length, i.e. the
 #               same distribution as the geomorphic option. aqu_cha.lin is
-#               written but switched off in file.cio.
-#  'geomorphic' default approach, aqu_cha.lin is active.
+#               written but switched off in file.cio. Default.
+#  'geomorphic' SWATbuildR approach, aqu_cha.lin is active. Only for a CREATE
+#               executable with fix 12 (build 3 or later).
 # With the geomorphic option SWAT+ rev 62 adds the
 # aquifer flow to a channel as rto = aqu_inflo / ht1%flo (sd_channel_control3.f90).
 # On a day on which a channel has no inflow ht1%flo = 0, the result is NaN and
@@ -322,9 +323,14 @@ if (!exists('link_aquifer_channels'))
   source(paste0(lib_path, '/buildr_script/functions/aquifer.R'))
 if (!exists('route_aquifers_to_channels'))
   source(paste0(lib_path, '/model_fixes/aquifers.R'))
-aquifer_routing <- get0('aquifer_routing', ifnotfound = 'geomorphic')
+aquifer_routing <- get0('aquifer_routing', ifnotfound = 'con')
 if (!aquifer_routing %in% c('con', 'geomorphic'))
   stop("aquifer_routing must be 'con' or 'geomorphic'.")
+if (identical(aquifer_routing, 'geomorphic') && !swat62_has_create_fixes()) {
+  warning("aquifer_routing = 'geomorphic': ", basename(swat62_executable()), ' does not contain ',
+          'the CREATE fixes. Channels without inflow can become NaN and lose the water of ',
+          "everything downstream. Use aquifer_routing <- 'con' in settings.R.", call. = FALSE)
+}
 if (!is.null(get0('aquifer_zones_path', ifnotfound = NULL))) {
   link_aquifer_channels_zonal(dir_path, db_path)
 } else {
@@ -340,6 +346,10 @@ if (identical(aquifer_routing, 'con')) route_aquifers_to_channels(dir_path, db_p
 # https://biopsichas.github.io/SWATprepR/articles/psources.html
 
 if(!is.null(pnt_path)){
+  ## SWAT+ 62.0.0 (official and CREATE build 3) does not assign the exco loads to
+  ## the objects (exco_read_om.f90): the point sources are connected but carry zero.
+  warning('Point sources: SWAT+ revision 62 routes no load from exco objects. ',
+          'See section 4.1.2 of README.md.', call. = FALSE)
   ## Load data from template
   pnt_data <- load_template(pnt_path)
   ## Add to the model
@@ -530,7 +540,7 @@ if (anyNA(res_idx) || anyNA(hyd_idx)) stop('Reservoir tables cannot be matched b
 ## releases the volume above the principal volume to the aquifer over
 ## closed_res_release_days days, and k = 0. With FALSE the original treatment is
 ## kept ('rhg' link, no release, k = 0.1).
-to_aquifer <- isTRUE(get0('closed_reservoirs_to_aquifer', ifnotfound = FALSE))
+to_aquifer <- isTRUE(get0('closed_reservoirs_to_aquifer', ifnotfound = TRUE))
 unconnected <- reservoir_con$out_tot == 0L |
   (reservoir_con$obj_typ_1 %in% 'aqu' & reservoir_con$hyd_typ_1 %in% 'rhg')
 if (!exists('reservoir_aquifer_ids'))

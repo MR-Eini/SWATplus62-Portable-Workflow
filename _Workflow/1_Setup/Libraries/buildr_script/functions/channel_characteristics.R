@@ -1,16 +1,29 @@
 ## Calculate channel width, depth and width to depth ratio based on the 
-## contributing area of a channel.
+## contributing area of a channel: width = a_wd * A^b_wd, depth = a_dp * A^b_dp
+## with A in km2. The default coefficients are the USA equations from
+## https://doi.org/10.1111/jawr.12282. Regional coefficients can be set in
+## settings.R (lup_cha_wd_a, lup_cha_wd_b, lup_cha_dp_a, lup_cha_dp_b, ...).
 ## 
-#' @param contr_area Contributing area of a channel as a numeric value.
+#' @param contr_area Contributing area of a channel in m2 (numeric vector).
+#' @param a_wd,b_wd Coefficient and exponent of the width equation
+#' @param a_dp,b_dp Coefficient and exponent of the depth equation
+#' @param wd_mult,dp_mult Multipliers applied to width and depth
+#' @param min_area_km2 Smallest area used in the two equations (km2). It does
+#'   not change the returned contributing area.
 #'
-calc_wd <- function(contr_area) {
-  # USA equations from https://doi.org/10.1111/jawr.12282
-  tibble(contr_area = contr_area*1e-4, # conversion to ha
-         width = 2.70* (contr_area*1e-2)^0.352,
-         depth = 0.30* (contr_area*1e-2)^0.213,
-         wdr   = width/depth)
+calc_wd <- function(contr_area, a_wd = 2.70, b_wd = 0.352, a_dp = 0.30,
+                    b_dp = 0.213, wd_mult = 1, dp_mult = 1, min_area_km2 = 0) {
+  area_km2 <- pmax(contr_area * 1e-6, min_area_km2)
+  tibble(contr_area = contr_area * 1e-4, # conversion to ha
+         width = wd_mult * a_wd * area_km2^b_wd,
+         depth = dp_mult * a_dp * area_km2^b_dp,
+         wdr   = width / depth)
 }
 
+## NOT USED since workflow 1.2.0: the result is a number of DEM cells, not m2, and
+## it was wrong by a factor of 25 to >400. prepare_terrain_water() uses
+## network_contributing_area() (cha_res.R) instead. Kept for comparison.
+##
 ## Calculate the contributing area of channels. This function is a more
 ## robust replacement for a simple flow accumulation calculation.
 ## This function calculates iso-basins with a size of 500m. The flow 

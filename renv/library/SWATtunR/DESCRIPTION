@@ -2,7 +2,7 @@ Package: SWATtunR
 Type: Package
 Title: Soft Calibration, Hard Calibration, and Validation for SWAT+
         Models
-Version: 0.3.15
+Version: 0.3.16
 Date: 2026-06-11
 Authors@R: c(
     person("Svajunas", "Plunge", , "svajunas.plunge@gmail.com", role = c("aut", "cre"),
@@ -29,7 +29,7 @@ Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 NeedsCompilation: no
-Packaged: 2026-09-03 21:25:15 UTC; p101727
+Packaged: 2026-12-30 21:02:17 UTC; p101727
 Author: Svajunas Plunge [aut, cre] (ORCID:
     <https://orcid.org/0000-0001-8897-3349>),
   Christoph Schuerz [aut] (ORCID:
@@ -37,4 +37,4 @@ Author: Svajunas Plunge [aut, cre] (ORCID:
   Michael Strauch [aut] (ORCID: <https://orcid.org/0000-0002-9872-6904>),
   Mikołaj Piniewski [aut] (ORCID:
     <https://orcid.org/0000-0001-7930-4549>)
-Built: R 4.5.1; ; 2026-09-04 15:21:27 UTC; windows
+Built: R 4.5.1; ; 2026-12-30 21:02:58 UTC; windows

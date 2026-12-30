@@ -5,12 +5,12 @@ citEntry(entry='Manual',
          author = 'Christoph Schürz and Svajunas Plunge',
          year  = '2023',
          note  = 'R package',
-	     url   = 'https://github.com/biopsichas/SWATdoctR',
+	     url   = 'https://github.com/swativerse/SWATdoctR',
 		 doi = '10.1016/j.envsoft.2023.105878',      
 
         textVersion = paste('Schürz, Christoph and Plunge, Svajunas (2023),',
 		 'R package for SWAT+ model setup verification',
 		 'R package',
-		 'URL https://github.com/biopsichas/SWATdoctR',
+		 'URL https://github.com/swativerse/SWATdoctR',
 		 'https://doi.org/10.1016/j.envsoft.2023.105878')
 )
