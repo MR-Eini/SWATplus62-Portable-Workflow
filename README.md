@@ -10,6 +10,12 @@ This repository is the complete Windows workflow bundle for preparing, checking,
 
 The bundle is isolated from packages installed elsewhere on the computer. Every launcher uses the included R 4.5.1 runtime and the included `renv/library`; it refuses to open a module if one of the seven SWAT packages has the wrong version or resolves outside that library.
 
+## Version 1.2.1-swat62
+
+SWATprepR 1.0.18 corrects the channels of point sources in `prepare_ps()`. They could be
+wrong if a channel shapefile was used, if the stations were not in WGS84, or if stations
+and data had a different order. Check `exco.con` or `recall.con` of existing models.
+
 ## Version 1.2.0-swat62
 
 **Rebuild models made with 1.1.0 or earlier.** Their channels are far too small, so
@@ -36,7 +42,7 @@ flow, sediment and nutrient calibrations have to be checked again.
 
 **Known limitation: point sources.** In SWAT+ revision 62 (official and CREATE
 build 3) `exco` objects are connected but carry no load, so point sources added in
-step 10 have no effect. See `_Workflow/1_Setup/README.md`.
+step 10 have no effect. A fix is prepared for a later CREATE build. See `_Workflow/1_Setup/README.md`.
 
 ## Version 1.1.0-swat62
 
@@ -92,7 +98,7 @@ Generated simulation, backup, model-run, and verification-report folders are ign
 | SWATtunR | 0.3.16 |
 | SWATdoctR | 0.1.34 |
 | SWATfarmR | 4.0.6 |
-| SWATprepR | 1.0.17 |
+| SWATprepR | 1.0.18 |
 | SWATmeasR | 0.9.4 |
 
 `config/package-manifest.csv` records each source repository, commit, archive, and SHA-256 checksum. `config/library-manifest.csv` records every installed dependency in the private library. `config/binary-manifest.csv` records the executable sizes and checksums.

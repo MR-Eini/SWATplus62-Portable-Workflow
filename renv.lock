@@ -813,7 +813,7 @@
     },
     "SWATprepR": {
       "Package": "SWATprepR",
-      "Version": "1.0.17",
+      "Version": "1.0.18",
       "Source": "unknown",
       "Type": "Package",
       "Title": "SWAT+ input data preparation tool",

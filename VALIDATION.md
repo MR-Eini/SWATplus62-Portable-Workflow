@@ -1,5 +1,12 @@
 # Validation record
 
+## Version 1.2.1-swat62 (2026-12-30)
+
+- The bundle verifier passed with SWATprepR 1.0.18. Its new tests of the point source
+  channels fail with 1.0.17 and pass with 1.0.18, together with the existing tests.
+- Step 10 wrote the same point source files for the public example as in 1.2.0. No other
+  step and no model code changed, so the full setup was not repeated.
+
 ## Version 1.2.0-swat62 (2026-12-30)
 
 - Default executable: SWAT+ 62.0.0 CREATE build 3, SHA-256 `D1C4D902...`, identical

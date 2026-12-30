@@ -1,6 +1,7 @@
 add_atmo_dep	add_atmo_dep
 add_missing_pcp_zero	add_missing_pcp_zero
 add_weather	add_weather
+assign_ps_channels	assign_ps_channels
 clean_outliers	clean_outliers
 clean_wq	clean_wq
 df_t	df_t
