@@ -56,6 +56,12 @@ swat62_has_create_fixes <- function(path = swat62_executable()) {
   length(grepRaw('62.0.0 - CREATE', bin, fixed = TRUE)) > 0L &&
     length(grepRaw('not_routed', bin, fixed = TRUE)) > 0L
 }
+# TRUE if exco point sources carry their load (CREATE build 4, fix 24). The marker is
+# a message of the corrected exco_read_om.f90.
+swat62_routes_exco <- function(path = swat62_executable()) {
+  bin <- readBin(path, 'raw', n = file.info(path)$size)
+  length(grepRaw('not found in exco_om', bin, fixed = TRUE)) > 0L
+}
 swat62_stage_executable <- function(path) {
   path <- normalizePath(path, winslash = '/', mustWork = TRUE)
   exe <- swat62_executable()

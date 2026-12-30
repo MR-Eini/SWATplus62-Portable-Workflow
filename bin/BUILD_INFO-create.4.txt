@@ -1,12 +1,12 @@
 SWAT+ CREATE common build -- variant: create
 Executable:   swatplus-62.0.0-create-ifo-win_amd64-Rel.exe
-SHA256:       d1c4d9022ea3e68d5ba94c3baaee80588a4f3ebbae424f2293657abe738d1335
-Source:       https://github.com/MR-Eini/swatplus-62-create commit c17b4ca761d2b21aa0648969a1c6f18143d39cba
+SHA256:       fedf08b04c763fbff250c12eac70389e782a68ea0f3ff0301687088d9b3580e6
+Source:       https://github.com/MR-Eini/swatplus-62-create commit 0fc7e3019521338f910280493bd82542c135d83f
 Based on:     official SWAT+ 62.0.0 (swat-model/swatplus commit de210d64db4f1d75e110bd6af33ea9c333d27b8a), first commit 009785bdac9ccfcbeeba69a2949df06de34fcb10
 Compiler:     Intel(R) Fortran Intel(R) 64 Compiler Classic for applications running on Intel(R) 64, Version 2021.6.0 Build 20220226_000000
 Build:        CMake Release, NMake, static Intel runtime (CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
-Run:          https://github.com/MR-Eini/swatplus-62-create/actions/runs/50868469332
-Built:        2026-12-21T18:38:10Z
+Run:          https://github.com/MR-Eini/swatplus-62-create/actions/runs/52848756582
+Built:        2026-12-30T22:20:17Z
 
 Source changes since the official 62.0.0 (see CREATE.md):
   6335325 Keep LAI at lai_min when perennials go dormant (pl_dormant.f90)
@@ -35,26 +35,38 @@ Source changes since the official 62.0.0 (see CREATE.md):
   7736b36 Fix bed erosion N and P units in sd_channel_sediment3 (fix 21)
   83db3b2 Recompute tile_ttime when tile_lag is calibrated (fix 22)
   176b6e3 Write tile_latk to latksat instead of the drain lag (fix 23)
+  0ab4128 Restore original exco.exc / exco_om.exc input format
+  2fdab93 Bug fix of reservoir surface area at principal volume
+  c589bff Match every exco.exc row to its exco_om.exc row (exco_read_om.f90)
+  96b32fb Read recall.rec and every recall file (recall_read.f90, command.f90)
+  0ae0f7e Release sediment also below the normal concentration (res_sediment.f90)
 
 Source files that differ from the official 62.0.0:
  src/actions.f90               |   2 +-
  src/cal_parm_select.f90       |   8 +-
- src/ch_watqual4.f90           |  12 ++-
- src/hru_control.f90           |  49 ++++++++--
- src/main.f90.in               |   2 +-
+ src/ch_watqual4.f90           |  12 +-
+ src/command.f90               |   4 +-
+ src/exco_db_read.f90          |  10 +-
+ src/exco_module.f90           |   2 -
+ src/exco_read_om.f90          |  42 ++++--
+ src/hru_control.f90           |  49 +++++--
+ src/main.f90.in               |   4 +-
  src/mgt_newtillmix_cswat0.f90 |   8 +-
  src/mgt_newtillmix_cswat1.f90 |   8 +-
  src/mgt_sched.f90             |   2 +-
- src/nut_route_module.f90      |  61 ++++++++++++
+ src/nut_route_module.f90      |  61 ++++++++
  src/nut_solp.f90              |   5 +-
  src/pl_dormant.f90            |   4 +
  src/plant_init.f90            |  10 +-
- src/rls_routenut.f90          | 221 ++++++++++++++++++++++++++++++++++++++++++
+ src/recall_read.f90           | 324 +++++++++++++++++++++---------------------
+ src/res_initial.f90           |   8 +-
+ src/res_sediment.f90          |  10 +-
+ src/rls_routenut.f90          | 221 ++++++++++++++++++++++++++++
  src/rls_routesurf.f90         |   6 +-
- src/sd_channel_control3.f90   |  14 ++-
+ src/sd_channel_control3.f90   |  14 +-
  src/sd_channel_sediment3.f90  |   7 +-
  src/sd_hydsed_init.f90        |   3 +-
  src/swr_percmain.f90          |   4 +-
  src/time_control.f90          |   4 +
  src/wetland_control.f90       |   9 +-
- 20 files changed, 400 insertions(+), 39 deletions(-)
+ 27 files changed, 606 insertions(+), 235 deletions(-)

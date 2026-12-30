@@ -1,5 +1,18 @@
 # Validation record
 
+## Version 1.3.0-swat62 (2026-12-30)
+
+- Default executable: SWAT+ 62.0.0 CREATE build 4, SHA-256 `FEDF08B0...`, identical to
+  the asset of release v62.0.0-create.4 and to its `BUILD_INFO.txt`.
+- The public 314-HRU example completed Step 1 with the standard settings and online
+  deposition disabled, without NaN in the channel, reservoir and water balance tables.
+  Channel, reservoir and point source files are the same as in 1.2.0. At the outlet,
+  2005-2023, flow changed from 0.2246 to 0.2248 m3/s, sediment by -0.2% and NO3 by +0.5%.
+- The loads of exco point sources in the channels were compared with the input on this
+  example and on two other models (see `CREATE.md` of the executable). The example's own
+  point sources have zero loads.
+- Not tested: the new sediment outflow of reservoirs and wetlands on a calibrated model.
+
 ## Version 1.2.1-swat62 (2026-12-30)
 
 - The bundle verifier passed with SWATprepR 1.0.18. Its new tests of the point source

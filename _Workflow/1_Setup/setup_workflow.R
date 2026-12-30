@@ -346,10 +346,12 @@ if (identical(aquifer_routing, 'con')) route_aquifers_to_channels(dir_path, db_p
 # https://biopsichas.github.io/SWATprepR/articles/psources.html
 
 if(!is.null(pnt_path)){
-  ## SWAT+ 62.0.0 (official and CREATE build 3) does not assign the exco loads to
-  ## the objects (exco_read_om.f90): the point sources are connected but carry zero.
-  warning('Point sources: SWAT+ revision 62 routes no load from exco objects. ',
-          'See section 4.1.2 of README.md.', call. = FALSE)
+  ## The official SWAT+ 62.0.0 and CREATE builds before 4 do not assign the exco loads
+  ## to the objects (exco_read_om.f90): the point sources are connected but carry zero.
+  if (!swat62_routes_exco()) {
+    warning('Point sources: ', basename(swat62_executable()), ' routes no load from exco ',
+            'objects. See section 4.1.2 of README.md.', call. = FALSE)
+  }
   ## Load data from template
   pnt_data <- load_template(pnt_path)
   ## Add to the model

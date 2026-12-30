@@ -10,6 +10,18 @@ This repository is the complete Windows workflow bundle for preparing, checking,
 
 The bundle is isolated from packages installed elsewhere on the computer. Every launcher uses the included R 4.5.1 runtime and the included `renv/library`; it refuses to open a module if one of the seven SWAT packages has the wrong version or resolves outside that library.
 
+## Version 1.3.0-swat62
+
+The default executable is SWAT+ 62.0.0 CREATE build 4
+([v62.0.0-create.4](https://github.com/MR-Eini/swatplus-62-create/releases/tag/v62.0.0-create.4)).
+
+- **Point sources now carry their load.** Before you run a model, check the units
+  (sediment in **t/day**), the coordinates and the receiving channels in `exco.con`.
+- Reservoirs have the area given in the input, and reservoirs and wetlands release
+  sediment at every concentration. Results change in models with point sources,
+  reservoirs or wetlands, so check the calibration again.
+- The change of the sediment outflow has not been tested on a calibrated model yet.
+
 ## Version 1.2.1-swat62
 
 SWATprepR 1.0.18 corrects the channels of point sources in `prepare_ps()`. They could be
@@ -29,7 +41,7 @@ flow, sediment and nutrient calibrations have to be checked again.
   62 reads it (sinuosity, critical velocity factor, bankfull flow factor).
 - **Channel slope.** Channels flattened by filling and breaching the DEM
   (slope below 1e-4) get the slope of the original DEM.
-- **Executable.** The default is SWAT+ 62.0.0 CREATE build 3
+- **Executable.** The default was SWAT+ 62.0.0 CREATE build 3
   ([v62.0.0-create.3](https://github.com/MR-Eini/swatplus-62-create/releases/tag/v62.0.0-create.3)).
   Its results differ from the official revision 62 executable, which stays in `bin`.
 - **New defaults.** `aquifer_routing = 'con'`, `fix_sinks_to_aquifer = TRUE` and
@@ -40,9 +52,7 @@ flow, sediment and nutrient calibrations have to be checked again.
   SWATdoctR 0.1.34 writes the simulation dates to `print.prt`. SWATtunR 0.3.16
   updates links.
 
-**Known limitation: point sources.** In SWAT+ revision 62 (official and CREATE
-build 3) `exco` objects are connected but carry no load, so point sources added in
-step 10 have no effect. A fix is prepared for a later CREATE build. See `_Workflow/1_Setup/README.md`.
+Point sources (`exco`) carry no load with this executable; corrected in 1.3.0.
 
 ## Version 1.1.0-swat62
 
@@ -92,7 +102,7 @@ Generated simulation, backup, model-run, and verification-report folders are ign
 |---|---|
 | R | 4.5.1 |
 | RStudio | 2026.05.0+218 |
-| SWAT+ | 62.0.0 CREATE build 3, Intel Windows build (official revision 62 build also included) |
+| SWAT+ | 62.0.0 CREATE build 4, Intel Windows build (official revision 62 build also included) |
 | SWATreadR | 0.1.0.9016 |
 | SWATrunR | 1.1.0.9020 |
 | SWATtunR | 0.3.16 |
