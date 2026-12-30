@@ -4,7 +4,10 @@
 
 ## SWAT+ executable name in the bundle's bin folder, or an absolute path.
 ## SWATPLUS_EXE or SWAT_EXE can override this setting for one session.
-swat_exe <- "swatplus-62-ifo-win_amd64-Rel.exe"
+## Default: SWAT+ 62.0.0 CREATE build 3 (release v62.0.0-create.3 of
+## https://github.com/MR-Eini/swatplus-62-create). The official revision 62
+## executable is also in bin: "swatplus-62-ifo-win_amd64-Rel.exe".
+swat_exe <- "swatplus-62.0.0-create-ifo-win_amd64-Rel.exe"
 
 ## Folder names
 
@@ -172,14 +175,47 @@ buildr_stream_burn_depth  <- 2      # [m]
 buildr_stream_burn_field  <- NULL   # e.g. 'type'
 buildr_stream_burn_values <- NULL   # e.g. c(1, 2, 3)
 
+## --- Channel geometry and slope in SWATbuildR (step 2; Libraries/buildr_script/
+##     functions/cha_res.R) ------------------------------------------------------
+## Width = lup_cha_wd_a * A^lup_cha_wd_b and depth = lup_cha_dp_a * A^lup_cha_dp_b
+## [m], A = drainage area in km2, accumulated along the object connections.
+## Defaults: USA equations (https://doi.org/10.1111/jawr.12282). Replace them with
+## regional equations if you have measured cross sections.
+lup_cha_wd_a <- 2.70
+lup_cha_wd_b <- 0.352
+lup_cha_dp_a <- 0.30
+lup_cha_dp_b <- 0.213
+## Multipliers of width and depth, and the smallest area [km2] used in the equations
+lup_cha_wd_mult <- 1
+lup_cha_dp_mult <- 1
+lup_cha_geom_amin_km2 <- 0
+## Channel parameters of hyd-sed-lte.cha, named as SWAT+ rev 62 reads them
+lup_cha_mann         <- 0.05   # Manning's n
+lup_cha_cov          <- 0.005  # bank vegetation cover (0-1)
+lup_cha_vcr_coef     <- 1      # factor of the critical velocity for bank erosion
+lup_cha_bankfull_flo <- 1      # factor of the bankfull flow
+lup_cha_n_conc       <- 0      # N, P and bioavailable P in the channel banks
+lup_cha_p_conc       <- 0
+lup_cha_p_bio        <- 0
+## Channel slope: filling/breaching the DEM can flatten whole channels. Channels
+## with a slope below cha_slope_dem_below get the slope of the original DEM.
+cha_slope_dem       <- 'dem.tif'  # 'none' = always use the filled/breached DEM
+cha_slope_dem_below <- 1e-4       # Inf = use the original DEM for all channels
+cha_slope_frac      <- 0.2        # share of the length averaged at each channel end
+cha_min_slope       <- 1e-4       # lower limit of the slope from the original DEM
+
 ## --- Aquifers (steps 5c, 5d, 9; Libraries/model_fixes/) ----------------------
 ## Routing units that still have no outflow after SWATbuildR: send their total
-## outflow to the aquifer instead of losing it.
-fix_sinks_to_aquifer <- FALSE
+## outflow to the aquifer instead of losing it. FALSE = this water leaves the model.
+fix_sinks_to_aquifer <- TRUE
 ## How aquifer outflow reaches the channels:
-##   'con'        aquifer.con, fractions proportional to channel length
-##   'geomorphic' SWATbuildR approach (aqu_cha.lin, default)
-aquifer_routing <- 'geomorphic'
+##   'con'        aquifer.con, fractions proportional to channel length (default;
+##                works with the official and the CREATE executable)
+##   'geomorphic' SWATbuildR approach (aqu_cha.lin). With the official revision 62
+##                executable a channel without inflow becomes NaN and the water
+##                downstream is lost; use it only with CREATE build 3 or later.
+##                Step 9 warns if swat_exe does not contain the CREATE fixes.
+aquifer_routing <- 'con'
 ## Optional zonal aquifers: polygon layer with an integer column aqu_id = 1..N.
 ## NULL = one aquifer for the whole catchment (SWATbuildR default).
 aquifer_zones_path <- NULL
@@ -199,7 +235,7 @@ aquifer_params <- NULL
 ## volume to their aquifer ('tot' link, decision table 'seep_aqu', k = 0).
 ## FALSE = original treatment ('rhg' link, no release, k = 0.1), in which
 ## seepage water leaves the model.
-closed_reservoirs_to_aquifer <- FALSE
+closed_reservoirs_to_aquifer <- TRUE
 ## Number of days over which the volume above the principal volume is released
 closed_res_release_days <- 30
 

@@ -55,7 +55,7 @@ install_and_load_cran("hydroGOF")
 install_and_load_cran("lhs")
 install_and_load_cran("tidyverse")
 # ---------- GitHub packages ----------
-install_and_load_github("SWATtunR", "biopsichas/SWATtunR")
+install_and_load_github("SWATtunR", "swativerse/SWATtunR")
 install_and_load_github("SWATrunR", "chrisschuerz/SWATrunR@remove_legacy")
 install_and_load_github("SWATrunR", "chrisschuerz/SWATreadR")
 

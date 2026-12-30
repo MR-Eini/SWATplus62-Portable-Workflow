@@ -1,0 +1,60 @@
+SWAT+ CREATE common build -- variant: create
+Executable:   swatplus-62.0.0-create-ifo-win_amd64-Rel.exe
+SHA256:       d1c4d9022ea3e68d5ba94c3baaee80588a4f3ebbae424f2293657abe738d1335
+Source:       https://github.com/MR-Eini/swatplus-62-create commit c17b4ca761d2b21aa0648969a1c6f18143d39cba
+Based on:     official SWAT+ 62.0.0 (swat-model/swatplus commit de210d64db4f1d75e110bd6af33ea9c333d27b8a), first commit 009785bdac9ccfcbeeba69a2949df06de34fcb10
+Compiler:     Intel(R) Fortran Intel(R) 64 Compiler Classic for applications running on Intel(R) 64, Version 2021.6.0 Build 20220226_000000
+Build:        CMake Release, NMake, static Intel runtime (CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
+Run:          https://github.com/MR-Eini/swatplus-62-create/actions/runs/50868469332
+Built:        2026-12-21T18:38:10Z
+
+Source changes since the official 62.0.0 (see CREATE.md):
+  6335325 Keep LAI at lai_min when perennials go dormant (pl_dormant.f90)
+  302ea67 Set igrow for perennials and reset it per plant (plant_init.f90)
+  7015801 Build fix for ifort: drop unused external names mgt_newtillmix(_cswat3)
+  5cc82ca Show "Revision 62.0.0 - CREATE" in the start-up banner (main.f90.in)
+  b10246f igrow fix: perennials start heat units at 0.15 base-0 heat units (plant_init.f90)
+  8f97d4b Route nutrients into receiving HRUs (rls_routenut.f90)
+  1c35eba Route tile inflow also without surface runon (hru_control.f90)
+  89e93be Wetland run-on in m3 and kg, not mm and kg/ha (hru_control.f90)
+  34b1d3d Routed tile water in mm, not mm/(10*ha) (rls_routesurf.f90)
+  fab298d Routed sediment in t/ha, not t/ha/ha (rls_routesurf.f90)
+  810817e Wetland run-on not infiltrated a second time (swr_percmain.f90)
+  5ba3652 Wetland run-on solp not added to the soil a second time (nut_solp.f90)
+  5cb3484 Pond evaporation not reported twice in et and esoil (hru_control.f90)
+  a5c80cf Wetland pond gets rain past the canopy plus snowmelt, not all precipitation (wetland_control.f90)
+  a0ff62c Aquifer inflow to a channel without upstream inflow (sd_channel_control3.f90)
+  be3c2d8 Rock content stays in 0-100 when tillage mixes soil layers (mgt_newtillmix_cswat0/1.f90)
+  26f2b12 Wetland receivers also take tile inflow without surface run-on (hru_control.f90, rls_routenut.f90)
+  7ad975a Routed sediment N and P leave with the sediment that passes the HRU (fix 15)
+  05c6f51 Fix benthic dissolved P source units in ch_watqual4 (fix 16)
+  297befb Fix benthic area units in sd_channel_control3 (fix 17)
+  55a705f Use rk3, rs4 and rs5 as 1/day rates in ch_watqual4 (fix 18)
+  891879e Remove organic N settling rate from the oxygen equation (fix 19)
+  df8ad73 Lower the channel Manning's n floor from 0.05 to 0.02 (fix 20)
+  7736b36 Fix bed erosion N and P units in sd_channel_sediment3 (fix 21)
+  83db3b2 Recompute tile_ttime when tile_lag is calibrated (fix 22)
+  176b6e3 Write tile_latk to latksat instead of the drain lag (fix 23)
+
+Source files that differ from the official 62.0.0:
+ src/actions.f90               |   2 +-
+ src/cal_parm_select.f90       |   8 +-
+ src/ch_watqual4.f90           |  12 ++-
+ src/hru_control.f90           |  49 ++++++++--
+ src/main.f90.in               |   2 +-
+ src/mgt_newtillmix_cswat0.f90 |   8 +-
+ src/mgt_newtillmix_cswat1.f90 |   8 +-
+ src/mgt_sched.f90             |   2 +-
+ src/nut_route_module.f90      |  61 ++++++++++++
+ src/nut_solp.f90              |   5 +-
+ src/pl_dormant.f90            |   4 +
+ src/plant_init.f90            |  10 +-
+ src/rls_routenut.f90          | 221 ++++++++++++++++++++++++++++++++++++++++++
+ src/rls_routesurf.f90         |   6 +-
+ src/sd_channel_control3.f90   |  14 ++-
+ src/sd_channel_sediment3.f90  |   7 +-
+ src/sd_hydsed_init.f90        |   3 +-
+ src/swr_percmain.f90          |   4 +-
+ src/time_control.f90          |   4 +
+ src/wetland_control.f90       |   9 +-
+ 20 files changed, 400 insertions(+), 39 deletions(-)

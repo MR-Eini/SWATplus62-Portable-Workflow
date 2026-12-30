@@ -5,12 +5,12 @@ citEntry(entry='Manual',
          author= 'Svajunas Plunge',
          year  = '2023',
          note  = 'R package',
-	     url = 'https://biopsichas.github.io/SWATprepR/',
+	     url = 'https://swativerse.github.io/SWATprepR/',
 		 doi = '10.5281/zenodo.7296034',      
 
          textVersion = paste('Plunge, Svajunas and Rets, Ekaterina (2023),',
 		 'R package to aid with SWAT+ preparation',
 		 'R package.',
-		 'URL https://biopsichas.github.io/SWATprepR/',
+		 'URL https://swativerse.github.io/SWATprepR/',
 		 '10.5281/zenodo.7296034.')
 )

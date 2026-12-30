@@ -1,5 +1,34 @@
 # Validation record
 
+## Version 1.2.0-swat62 (2026-12-30)
+
+- Default executable: SWAT+ 62.0.0 CREATE build 3, SHA-256 `D1C4D902...`, identical
+  to the asset of release v62.0.0-create.3 and to its `BUILD_INFO.txt`.
+- The public 314-HRU example completed Step 1 with the standard settings, from
+  SWATbuildR to `clean_setup`, with online deposition disabled. The model run ended
+  with "Execution successfully completed" and without NaN in the channel and basin
+  water balance tables. The SWATrunR integration test and a SWATdoctR verification
+  run with a given simulation period used the same setup.
+- Channel code on the connection tables of two larger SWATbuildR projects:
+
+| | Catchment A (10 m DEM) | Catchment B |
+|---|---|---|
+| Area, channels | 3,818 km2, 95 | 676 km2, 151 |
+| Drainage area of the largest channel, 1.1.0 -> 1.2.0 | 43 -> 2,639 km2 | 1.4 -> 564 km2 |
+| Width of that channel | 10.1 -> 43.2 m | 3.1 -> 25.1 m |
+| Depth of that channel | 0.67 -> 1.61 m | 0.32 -> 1.16 m |
+| Channels with slope < 1e-4, all corrected | 7 | 40 (29 at the lower limit 1e-4) |
+| Slopes changed on other channels | 0 | 0 |
+
+  Areas are smaller than the catchment because land that drains to closed depressions
+  or lakes without an outlet is not counted. Catchment B has reservoirs linked in
+  both directions, which stopped the first version of the drainage area routine;
+  one of the two links is now ignored, by the rule of step 5b.
+- SWAT+ was not run and no calibration was repeated for these two catchments.
+- `_tools/test_channel_geometry.R` covers the equations, drainage area, slope and the
+  executable check. The package suites of SWATprepR 1.0.17, SWATdoctR 0.1.34 and
+  SWATtunR 0.3.16 passed.
+
 ## Version 1.1.0-swat62 (2026-11-30)
 
 - The Windows bundle verifier checked R 4.5.1, 274 installed packages, seven

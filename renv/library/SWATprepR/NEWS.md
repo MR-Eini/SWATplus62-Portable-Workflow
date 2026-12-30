@@ -1,3 +1,17 @@
+# SWATprepR 1.0.17
+
+* Merged upstream SWATprepR 1.0.14 (swativerse/SWATprepR, 2026-12-10):
+  * `get_soil_parameters()`: the water content at wilting point used
+    `alpha * 15000^n` instead of `(alpha * 15000)^n` in the van Genuchten
+    equation. Available water capacity (`SOL_AWC`) of soils prepared with older
+    versions is wrong; prepare the user soil table again.
+  * `prepare_wgn()`: a month without any value of a variable no longer shortens
+    the monthly table; missing days are ignored in all statistics.
+
+# SWATprepR 1.0.14
+
+- Bug fix in `get_soil_parameters()` WP calculation to ensure correct handling of soil water potential values.
+
 # SWATprepR 1.0.13
 
 -  Bug fix in `prepare_ps()` to better handle constant file preparation. 

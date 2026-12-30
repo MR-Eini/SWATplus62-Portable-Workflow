@@ -10,6 +10,34 @@ This repository is the complete Windows workflow bundle for preparing, checking,
 
 The bundle is isolated from packages installed elsewhere on the computer. Every launcher uses the included R 4.5.1 runtime and the included `renv/library`; it refuses to open a module if one of the seven SWAT packages has the wrong version or resolves outside that library.
 
+## Version 1.2.0-swat62
+
+**Rebuild models made with 1.1.0 or earlier.** Their channels are far too small, so
+flow, sediment and nutrient calibrations have to be checked again.
+
+- **Channel size.** Width and depth were calculated from a number of DEM cells
+  instead of an area in m2. The drainage area is now accumulated along the object
+  connections (outlet of a 3,818 km2 test catchment: 10 m wide before, 43 m now).
+  The equations can be replaced by regional ones in `settings.R`.
+- **Channel parameters.** `hyd-sed-lte.cha` is written in the order in which revision
+  62 reads it (sinuosity, critical velocity factor, bankfull flow factor).
+- **Channel slope.** Channels flattened by filling and breaching the DEM
+  (slope below 1e-4) get the slope of the original DEM.
+- **Executable.** The default is SWAT+ 62.0.0 CREATE build 3
+  ([v62.0.0-create.3](https://github.com/MR-Eini/swatplus-62-create/releases/tag/v62.0.0-create.3)).
+  Its results differ from the official revision 62 executable, which stays in `bin`.
+- **New defaults.** `aquifer_routing = 'con'`, `fix_sinks_to_aquifer = TRUE` and
+  `closed_reservoirs_to_aquifer = TRUE`: no channel becomes NaN and no water leaves
+  the model at objects without an outlet.
+- **Packages.** SWATprepR 1.0.17 corrects the wilting point in `get_soil_parameters()`
+  (soils prepared with older versions have a wrong available water capacity).
+  SWATdoctR 0.1.34 writes the simulation dates to `print.prt`. SWATtunR 0.3.16
+  updates links.
+
+**Known limitation: point sources.** In SWAT+ revision 62 (official and CREATE
+build 3) `exco` objects are connected but carry no load, so point sources added in
+step 10 have no effect. See `_Workflow/1_Setup/README.md`.
+
 ## Version 1.1.0-swat62
 
 Step 1 migrates revision 62 channel hydraulics and handles perennial crop
@@ -58,13 +86,13 @@ Generated simulation, backup, model-run, and verification-report folders are ign
 |---|---|
 | R | 4.5.1 |
 | RStudio | 2026.05.0+218 |
-| SWAT+ | revision 62 Intel Windows build |
+| SWAT+ | 62.0.0 CREATE build 3, Intel Windows build (official revision 62 build also included) |
 | SWATreadR | 0.1.0.9016 |
 | SWATrunR | 1.1.0.9020 |
-| SWATtunR | 0.3.15 |
-| SWATdoctR | 0.1.33 |
+| SWATtunR | 0.3.16 |
+| SWATdoctR | 0.1.34 |
 | SWATfarmR | 4.0.6 |
-| SWATprepR | 1.0.16 |
+| SWATprepR | 1.0.17 |
 | SWATmeasR | 0.9.4 |
 
 `config/package-manifest.csv` records each source repository, commit, archive, and SHA-256 checksum. `config/library-manifest.csv` records every installed dependency in the private library. `config/binary-manifest.csv` records the executable sizes and checksums.
@@ -89,10 +117,10 @@ For large setups, `buildr_fast_rasters` enables raster-wide calculations,
 management scheduling workers. Each management worker uses its own weather
 data in memory. Set `farmr_seed` to repeat the same scheduling configuration.
 
-Step 1 also exposes opt-in settings for DEM depression filling, stream burning,
-routing units without an outlet, zonal aquifers, and closed reservoirs. These
-settings change the hydrological model and should match the catchment's
-conceptual model. A compatible local revision 62 executable can be selected
+Step 1 also has settings for DEM depression filling, stream burning and zonal
+aquifers (off by default), and for routing units and reservoirs without an outlet
+(sent to the aquifer by default). These settings change the hydrological model and
+should match the catchment's conceptual model. A compatible local revision 62 executable can be selected
 with `swat_exe` or the `SWATPLUS_EXE` environment variable.
 
 ## Compatibility evidence and limit

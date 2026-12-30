@@ -11,8 +11,8 @@ swat_workflow_root <- function(path = Sys.getenv('SWAT_BUNDLE_ROOT', unset = get
 swat62_library <- Sys.getenv('SWAT_PACKAGE_LIBRARY', file.path(swat_workflow_root(), 'renv/library'))
 if (dir.exists(swat62_library)) .libPaths(c(normalizePath(swat62_library), .libPaths()))
 swat62_versions <- c(SWATreadR = '0.1.0.9016', SWATrunR = '1.1.0.9020',
-  SWATtunR = '0.3.15', SWATdoctR = '0.1.33', SWATfarmR = '4.0.6',
-  SWATprepR = '1.0.16', SWATmeasR = '0.9.4')
+  SWATtunR = '0.3.16', SWATdoctR = '0.1.34', SWATfarmR = '4.0.6',
+  SWATprepR = '1.0.17', SWATmeasR = '0.9.4')
 swat62_require <- function(packages = names(swat62_versions)) {
   for (pkg in packages) {
     installed <- if (requireNamespace(pkg, quietly = TRUE)) as.character(packageVersion(pkg)) else NA_character_
@@ -27,7 +27,7 @@ swat62_executable <- function() {
   if (!nzchar(path)) path <- Sys.getenv('SWAT_EXE')
   if (!nzchar(path)) {
     settings <- file.path(root, '_Workflow', '1_Setup', 'settings.R')
-    path <- 'swatplus-62-ifo-win_amd64-Rel.exe'
+    path <- 'swatplus-62.0.0-create-ifo-win_amd64-Rel.exe'
     for (expr in parse(settings, keep.source = FALSE)) {
       if (is.call(expr) && length(expr) == 3L &&
           (identical(expr[[1]], as.name('<-')) || identical(expr[[1]], as.name('='))) &&
@@ -47,6 +47,14 @@ swat_check_binary <- function(path) {
   if (!file.exists(path)) stop('Missing executable: ', path)
   if (file.info(path)$size < 1024) stop('Executable is a placeholder or incomplete file: ', path)
   invisible(path)
+}
+# TRUE if the executable is CREATE build 3 or later. All CREATE builds print
+# 'Revision 62.0.0 - CREATE'; 'not_routed' (nutrient routing mass check, fix 3)
+# was added in build 3, together with the NaN fix for geomorphic baseflow (fix 12).
+swat62_has_create_fixes <- function(path = swat62_executable()) {
+  bin <- readBin(path, 'raw', n = file.info(path)$size)
+  length(grepRaw('62.0.0 - CREATE', bin, fixed = TRUE)) > 0L &&
+    length(grepRaw('not_routed', bin, fixed = TRUE)) > 0L
 }
 swat62_stage_executable <- function(path) {
   path <- normalizePath(path, winslash = '/', mustWork = TRUE)

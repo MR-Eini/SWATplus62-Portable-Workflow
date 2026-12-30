@@ -1,3 +1,11 @@
+# SWATdoctR 0.1.34
+
+* `run_swat_verification()` writes `start_date` and `end_date` to the print
+  period of `print.prt`, not only to `time.sim` (upstream pull request #10 by
+  Moritz Shore). Days of the year are written as numbers; the upstream version
+  removes every zero (day 305 becomes 35), which is not adopted here.
+* Merged the upstream links to the swativerse repositories.
+
 # SWATdoctR 0.1.32
 
 * Require SWATreadR 0.1.0.9015, which reads standard and management outputs in
