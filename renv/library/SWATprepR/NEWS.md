@@ -1,3 +1,14 @@
+# SWATprepR 1.0.18
+
+* `prepare_ps()` assigned point sources to wrong channels:
+  * with `cha_shape_path` the nearest channel line was found but not used, and
+    the point sources went to channels 1, 2, 3, ... of `chandeg.con`;
+  * stations that are not in WGS84 (`load_template(path, epsg_code)`) were
+    compared with the longitude and latitude of the channels without conversion;
+  * channels were taken by row, so a different order of stations and data mixed
+    them up.
+  Check `exco.con` and `recall.con` of existing models.
+
 # SWATprepR 1.0.17
 
 * Merged upstream SWATprepR 1.0.14 (swativerse/SWATprepR, 2026-12-10):

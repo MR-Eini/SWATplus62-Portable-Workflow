@@ -1,7 +1,7 @@
 Package: SWATprepR
 Type: Package
 Title: SWAT+ input data preparation tool
-Version: 1.0.17
+Version: 1.0.18
 Date: 2026-12-30
 Author: c(person("Svajunas", "Plunge",
              email = "svajunas.plunge@gmail.com",
@@ -24,5 +24,5 @@ Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 NeedsCompilation: no
-Packaged: 2026-12-30 21:02:17 UTC; p101727
-Built: R 4.5.1; ; 2026-12-30 21:02:48 UTC; windows
+Packaged: 2026-12-30 21:56:28 UTC; p101727
+Built: R 4.5.1; ; 2026-12-30 21:56:32 UTC; windows
