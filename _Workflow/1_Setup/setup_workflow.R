@@ -145,10 +145,13 @@ if(length(db_path)>1){
 # Default epsg_code = 4326, which stands for WGS 84 coordinate system.
 
 # *.xlsx file should be prepared according to the template provided SWATprepR package. 
-# met <- load_template(weather_path, 2180)
-
-# If you have already prepared weather data, you can load it directly
-met <- readRDS(weather_path)
+# The station coordinates are read in the system weather_epsg (settings.R).
+# If you have already prepared weather data (*.rds), it is loaded directly.
+if (grepl('[.]rds$', weather_path, ignore.case = TRUE)) {
+  met <- readRDS(weather_path)
+} else {
+  met <- load_template(weather_path, get0('weather_epsg', ifnotfound = 4326))
+}
 
 ## If you have gaps and missing data in your weather data, you can use the 
 ## interpolation function (very slow at this state) provided by SWATprepR package. 
@@ -280,7 +283,8 @@ atmo_dep_data <- configure_atmo_dep(
   project_path = dir_path,
   basin_path = file.path(dir_path, 'data/vector/basin.shp'),
   start_year = st_year,
-  end_year = end_year,
+  ## The EMEP 2025 Reporting dataset ends in 2024
+  end_year = if (identical(atmo_dep_mode, 'emep')) min(end_year, 2024) else end_year,
   atmo_file = atmo_dep_file,
   netcdf_source = atmo_dep_netcdf_source,
   download_timestep = atmo_dep_download_timestep,
@@ -352,10 +356,25 @@ if(!is.null(pnt_path)){
     warning('Point sources: ', basename(swat62_executable()), ' routes no load from exco ',
             'objects. See section 4.1.2 of README.md.', call. = FALSE)
   }
-  ## Load data from template
-  pnt_data <- load_template(pnt_path)
-  ## Add to the model
-  prepare_ps(pnt_data, dir_path, constant = TRUE)
+  ## Load data from template. Units (SWAT+ daily loads): flo m3/day, sed t/day, all others kg/day
+  pnt_data <- load_template(pnt_path, get0('pnt_epsg', ifnotfound = 4326))
+  ## Keep the point sources within pnt_max_dist (settings.R) of a channel line
+  pnt_cha_path <- file.path(dir_path, 'data/vector/cha.shp')
+  pnt_cha  <- sf::read_sf(pnt_cha_path)
+  pnt_xy   <- sf::st_transform(pnt_data$st, sf::st_crs(pnt_cha))
+  pnt_near <- sf::st_nearest_feature(pnt_xy, pnt_cha)
+  pnt_dist <- as.numeric(sf::st_distance(pnt_xy, pnt_cha[pnt_near, ], by_element = TRUE))
+  pnt_used <- pnt_dist <= get0('pnt_max_dist', ifnotfound = Inf)
+  print(data.frame(name = pnt_data$st$name, nearest_channel = pnt_cha$id[pnt_near],
+                   distance_m = round(pnt_dist), used = pnt_used), row.names = FALSE)
+  pnt_data$st   <- pnt_data$st[pnt_used, ]
+  pnt_data$data <- pnt_data$data[pnt_data$data$ob_name %in% pnt_data$st$name, ]
+  ## Add to the model, each point source to the nearest channel line
+  if (any(pnt_used)) {
+    prepare_ps(pnt_data, dir_path, constant = TRUE, cha_shape_path = pnt_cha_path)
+  } else {
+    print('No point source is within pnt_max_dist of a channel. Skipping this step.')
+  }
 } else {
   ## If no point sources data is provided, the script will not run
   print("No point sources data provided. Skipping this step.")

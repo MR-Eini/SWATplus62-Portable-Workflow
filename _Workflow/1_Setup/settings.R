@@ -4,7 +4,7 @@
 
 ## SWAT+ executable name in the bundle's bin folder, or an absolute path.
 ## SWATPLUS_EXE or SWAT_EXE can override this setting for one session.
-## Default: SWAT+ 62.0.0 CREATE build 4 (release v62.0.0-create.4 of
+## Default: SWAT+ 62.0.0 CREATE build 5 (release v62.0.0-create.5 of
 ## https://github.com/MR-Eini/swatplus-62-create). The official revision 62
 ## executable is also in bin: "swatplus-62-ifo-win_amd64-Rel.exe".
 swat_exe <- "swatplus-62.0.0-create-ifo-win_amd64-Rel.exe"
@@ -31,6 +31,8 @@ end_year <- 2023
 # weather_path <- paste0(data_path, '/for_prepr/weather_data_mini_model.xlsx')
 
 weather_path <- paste0(data_path, '/for_prepr/met_int.rds')
+## EPSG code of the station coordinates, only used if weather_path is an *.xlsx template
+weather_epsg <- 4326
 
 
 ## Path to point data
@@ -38,6 +40,10 @@ weather_path <- paste0(data_path, '/for_prepr/met_int.rds')
 ## https://biopsichas.github.io/SWATprepR/articles/psources.html
 
 pnt_path <- paste0(data_path, '/for_prepr/pnt_data.xlsx')
+## EPSG code of the columns Long (easting) and Lat (northing) in pnt_data.xlsx
+pnt_epsg <- 4326
+## Point sources farther than pnt_max_dist [m] from a channel line are left out. Inf = keep all
+pnt_max_dist <- Inf
 
 ## Atmospheric deposition configuration. Choose one mode explicitly:
 ##   "none" - do not add atmospheric deposition;

@@ -105,6 +105,17 @@ It then reads initial HRU-level values for `perco`, `cn3_swf`, and `latq_co` usi
 > - The initial values that `group_hydr_values()` reads from `hydrology.hyd` are not the values the model uses for drained HRUs.
 > - For drained HRUs, use the tile parameters instead, for example `tile_dep.hru` and `tile_lag.hru`. `tile_lag` and `tile_latk` need the CREATE exe `v62.0.0-create.3` or later: in the official 62.0.0, calibrating `tile_lag` has no effect and `tile_latk` overwrites the drain lag.
 
+> **Nitrogen and phosphorus parameters added in CREATE build 5** (`change = absval`; need the `cal_parms.cal` of workflow 1.4.0):
+>
+> | Parameter | Range in `cal_parms.cal` | Meaning |
+> |---|---|---|
+> | `tile_orgn.hru`, `tile_orgp.hru` | 0–200 mg/l | Imposed concentration of organic N and P in drain water, default 0. Not taken from the soil pools |
+> | `wet_nsolr.hru` | 0–1 m/day | Settling rate of NO3, NH3 and NO2 in the wetland of an HRU (default from `n_stl`: 1/365) |
+> | `wet_solnstl.hru` | 0–1 | Factor of the same removal, default 0.2 |
+> | `wet_nsetlr.hru` | 0–0.2 m/day | Settling rate of organic N in the wetland, both seasons |
+>
+> `hlife_n.aqu` (half-life of NO3 in the aquifer, days) works only with the `cal_parms.cal` of workflow 1.4.0. With the default `hl_no3n` = 0 almost all aquifer NO3 is removed every day.
+
 ## 6. Step 2 — Define SWAT+ outputs
 
 **Script:** `workflow/02_define_output.R`

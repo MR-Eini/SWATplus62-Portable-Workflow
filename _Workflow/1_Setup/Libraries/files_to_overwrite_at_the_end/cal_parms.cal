@@ -1,5 +1,5 @@
 cal_parms.cal: written by SWAT+ editor v2.1.0 on 2026-02-20 17:22 for SWAT+ rev.2.1.4
-186
+193
 name                       obj_typ       abs_min       abs_max             units  
 cn2                            hru      35.00000      95.00000              null  
 cn3_swf                        hru       0.00000       1.00000              null  
@@ -142,10 +142,10 @@ pvol                           res      10.00000     100.00000      10^4_m^3_H20
 k_res                          res       0.00000       1.00000             mm/hr  
 evrsv                          res       0.00000       1.00000              null  
 nsed                           res       1.00000    5000.00000              mg/L  
-psetlr1                        res       2.00000      20.00000             m/day  
-psetlr2                        res       2.00000      20.00000             m/day  
-nsetlr1                        res       1.00000      15.00000             m/day  
-nsetlr2                        res       1.00000      15.00000             m/day  
+psetlr1                        res        0.00010       0.20000             m/day
+psetlr2                        res        0.00010       0.20000             m/day
+nsetlr1                        res        0.00010       0.20000             m/day
+nsetlr2                        res        0.00010       0.20000             m/day
 chlar                          res       0.50000       2.00000              none  
 seccir                         res       0.50000       2.00000              none  
 alpha                          aqu       0.00000       1.00000              days  
@@ -189,3 +189,8 @@ pst_ben_bury                   pst       0.00000       0.10000             m/day
 pst_ben_act_dep                pst       0.00000       1.00000                 m  
 hlife_n                        aqu       0.00000     365.00000              days
 no3_init                       aqu       0.00000      30.00000               ppm
+tile_orgn                      hru        0.00000     200.00000              mg/l
+tile_orgp                      hru        0.00000     200.00000              mg/l
+wet_nsolr                      hru        0.00000       1.00000             m/day
+wet_nsetlr                     hru        0.00000       0.20000             m/day
+wet_solnstl                    hru        0.00000       1.00000              none
