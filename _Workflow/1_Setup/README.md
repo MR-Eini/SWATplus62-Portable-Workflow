@@ -127,8 +127,11 @@ settings.R centralizes the editable project paths, simulation years, SWATbuildR 
 | lib_path     | Libraries                            | Root folder for helper scripts and executables.                                                               |
 | st_year      | 2004                                 | Simulation start year written into time.sim.                                                                  |
 | end_year     | 2023                                 | Simulation end year written into time.sim.                                                                    |
-| weather_path | Data/for_prepr/met_int_2000_2024.rds | RDS weather object used by SWATprepR.                                                                         |
+| weather_path | Data/for_prepr/met_int.rds | Weather data: an RDS object of SWATprepR or an *.xlsx template. |
+| weather_epsg | 4326 | EPSG code of the station coordinates, only used for an *.xlsx template. |
 | pnt_path     | Data/for_prepr/pnt_data.xlsx         | Point source template. Because this is not NULL, Step 10 will try to load point sources. Set to NULL to skip. |
+| pnt_epsg | 4326 | EPSG code of the columns Long (easting) and Lat (northing) in pnt_data.xlsx. |
+| pnt_max_dist | Inf | Point sources farther than this from a channel line, in m, are left out. Inf keeps all. |
 | out_path     | ../../                               | Relative path used because SWATbuildR runs from Libraries/buildr_script with chdir=TRUE.                      |
 | lab_p        | 40.4000                              | Single labile phosphorus value written into nutrients.sol for all catchment units.                            |
 
@@ -178,7 +181,7 @@ smaller than the topographic area.
 
 ### 4.1.2 Point sources in revision 62
 
-Point sources work with the default executable (CREATE build 4).
+Point sources work with the default executable (CREATE build 4 or later).
 
 - **Check `pnt_data.xlsx` first:** loads are daily, `flo` in m3, `sed` in **t**, all others
   in kg. With earlier executables the loads were zero, so wrong units, coordinates or

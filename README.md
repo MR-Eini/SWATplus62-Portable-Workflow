@@ -10,9 +10,29 @@ This repository is the complete Windows workflow bundle for preparing, checking,
 
 The bundle is isolated from packages installed elsewhere on the computer. Every launcher uses the included R 4.5.1 runtime and the included `renv/library`; it refuses to open a module if one of the seven SWAT packages has the wrong version or resolves outside that library.
 
+## Version 1.4.0-swat62
+
+The default executable is SWAT+ 62.0.0 CREATE build 5
+([v62.0.0-create.5](https://github.com/MR-Eini/swatplus-62-create/releases/tag/v62.0.0-create.5)).
+
+- **Dissolved P from tile drains** now leaves with the drain water instead of with
+  surface runoff. Check P calibrations of models with tile drains again.
+- `lat_orgn` and `lat_orgp` were 100 times too small. No effect while they are 0.
+- **New calibration parameters**, off unless you use them: `tile_orgn` and `tile_orgp`
+  (organic N and P in drain water, mg/l) and `wet_nsolr`, `wet_nsetlr`, `wet_solnstl`
+  (nitrogen settling in wetlands). See section 5 of `_Workflow/4_RiverDischarge/README.md`.
+- **`cal_parms.cal` corrected.** `hlife_n` and `no3_init` were ignored in
+  `calibration.cal` because the file stated two parameters too few, and the limits of
+  `nsetlr1/2` and `psetlr1/2` were far above the values the model uses. Copy the file
+  into the `TxtInOut` folder of existing models.
+- **One setup script for every project.** Coordinate systems of weather stations and
+  point sources (`weather_epsg`, `pnt_epsg`) and the largest distance of a point source
+  to a channel (`pnt_max_dist`) are set in `settings.R`. Point sources are assigned to the
+  nearest channel line.
+
 ## Version 1.3.0-swat62
 
-The default executable is SWAT+ 62.0.0 CREATE build 4
+The default executable was SWAT+ 62.0.0 CREATE build 4
 ([v62.0.0-create.4](https://github.com/MR-Eini/swatplus-62-create/releases/tag/v62.0.0-create.4)).
 
 - **Point sources now carry their load.** Before you run a model, check the units
@@ -102,7 +122,7 @@ Generated simulation, backup, model-run, and verification-report folders are ign
 |---|---|
 | R | 4.5.1 |
 | RStudio | 2026.05.0+218 |
-| SWAT+ | 62.0.0 CREATE build 4, Intel Windows build (official revision 62 build also included) |
+| SWAT+ | 62.0.0 CREATE build 5, Intel Windows build (official revision 62 build also included) |
 | SWATreadR | 0.1.0.9016 |
 | SWATrunR | 1.1.0.9020 |
 | SWATtunR | 0.3.16 |

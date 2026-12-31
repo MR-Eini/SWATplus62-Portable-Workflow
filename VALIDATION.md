@@ -1,5 +1,24 @@
 # Validation record
 
+## Version 1.4.0-swat62 (2026-12-31)
+
+- Default executable: SWAT+ 62.0.0 CREATE build 5, SHA-256 `36033A60...`, identical to
+  the asset of release v62.0.0-create.5 and to its `BUILD_INFO.txt`.
+- The public 314-HRU example completed Step 1 with the standard settings. 252 of its 257
+  input files are the same as in 1.3.0. The others differ as intended: `cal_parms.cal`, the
+  deposition files, and the management dates, which SWATfarmR draws at random here.
+- `hlife_n` = 100 days in `calibration.cal` changes the aquifer NO3 with the new
+  `cal_parms.cal` and has no effect with the old one.
+- Two larger models (9,967 and 10,397 routing units) ran in full with builds 4 and 5
+  without NaN. Flow, sediment and NO3 are the same, dissolved P at the outlet is higher
+  (see `CREATE.md` of the executable).
+- **Step 1 is not exactly repeatable.** WhiteboxTools `BreachDepressionsLeastCost` gives a
+  slightly different DEM in every run when it uses several processors. Two builds of one
+  model differed in the connections of 478 of 9,967 routing units; KGE and PBIAS at two
+  gauges were the same within 0.01 and 0.2 points. Share the finished
+  `clean_setup` when results have to be identical.
+- Not tested: a calibrated model, and the new parameters in a hard calibration.
+
 ## Version 1.3.0-swat62 (2026-12-30)
 
 - Default executable: SWAT+ 62.0.0 CREATE build 4, SHA-256 `FEDF08B0...`, identical to

@@ -1,12 +1,12 @@
 SWAT+ CREATE common build -- variant: create
 Executable:   swatplus-62.0.0-create-ifo-win_amd64-Rel.exe
-SHA256:       fedf08b04c763fbff250c12eac70389e782a68ea0f3ff0301687088d9b3580e6
-Source:       https://github.com/MR-Eini/swatplus-62-create commit 0fc7e3019521338f910280493bd82542c135d83f
+SHA256:       36033a6082a0177d5c22ad68805938b197576db68ca87c634d25e3ee25503019
+Source:       https://github.com/MR-Eini/swatplus-62-create commit 844904a41f8c8b71e1bb56593ead1215dfedb859
 Based on:     official SWAT+ 62.0.0 (swat-model/swatplus commit de210d64db4f1d75e110bd6af33ea9c333d27b8a), first commit 009785bdac9ccfcbeeba69a2949df06de34fcb10
 Compiler:     Intel(R) Fortran Intel(R) 64 Compiler Classic for applications running on Intel(R) 64, Version 2021.6.0 Build 20220226_000000
 Build:        CMake Release, NMake, static Intel runtime (CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
-Run:          https://github.com/MR-Eini/swatplus-62-create/actions/runs/52848756582
-Built:        2026-12-30T22:20:17Z
+Run:          https://github.com/MR-Eini/swatplus-62-create/actions/runs/52872458788
+Built:        2026-12-31T01:00:08Z
 
 Source changes since the official 62.0.0 (see CREATE.md):
   6335325 Keep LAI at lai_min when perennials go dormant (pl_dormant.f90)
@@ -40,16 +40,19 @@ Source changes since the official 62.0.0 (see CREATE.md):
   c589bff Match every exco.exc row to its exco_om.exc row (exco_read_om.f90)
   96b32fb Read recall.rec and every recall file (recall_read.f90, command.f90)
   0ae0f7e Release sediment also below the normal concentration (res_sediment.f90)
+  f9f5245 Lateral organic N and P units, drain P path, drain organic N and P, wetland N parameters
 
 Source files that differ from the official 62.0.0:
  src/actions.f90               |   2 +-
- src/cal_parm_select.f90       |   8 +-
+ src/cal_parm_select.f90       |  32 ++++-
  src/ch_watqual4.f90           |  12 +-
  src/command.f90               |   4 +-
  src/exco_db_read.f90          |  10 +-
  src/exco_module.f90           |   2 -
  src/exco_read_om.f90          |  42 ++++--
  src/hru_control.f90           |  49 +++++--
+ src/hru_hyds.f90              |   8 +-
+ src/hru_module.f90            |   2 +
  src/main.f90.in               |   4 +-
  src/mgt_newtillmix_cswat0.f90 |   8 +-
  src/mgt_newtillmix_cswat1.f90 |   8 +-
@@ -61,12 +64,13 @@ Source files that differ from the official 62.0.0:
  src/recall_read.f90           | 324 +++++++++++++++++++++---------------------
  src/res_initial.f90           |   8 +-
  src/res_sediment.f90          |  10 +-
- src/rls_routenut.f90          | 221 ++++++++++++++++++++++++++++
+ src/rls_routenut.f90          | 224 +++++++++++++++++++++++++++++
  src/rls_routesurf.f90         |   6 +-
  src/sd_channel_control3.f90   |  14 +-
  src/sd_channel_sediment3.f90  |   7 +-
  src/sd_hydsed_init.f90        |   3 +-
+ src/swr_latsed.f90            |   7 +-
  src/swr_percmain.f90          |   4 +-
  src/time_control.f90          |   4 +
  src/wetland_control.f90       |   9 +-
- 27 files changed, 606 insertions(+), 235 deletions(-)
+ 30 files changed, 646 insertions(+), 239 deletions(-)
